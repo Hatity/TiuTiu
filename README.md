@@ -1,6 +1,6 @@
 # TiuTiu
 
-轻量级即时通讯客户端与服务端。
+即时通讯客户端与服务端。
 
 Android 客户端使用原生 Java 与系统框架实现（无 AndroidX、无第三方 SDK），
 服务端是单文件 Python 程序，使用 SQLite 存储，不依赖任何 Web 框架。
@@ -90,10 +90,10 @@ platforms;android-34
 ```
 
 ```powershell
-# 正式版（精简素材，14 MB）
+# 正式版（14 MB）
 powershell -ExecutionPolicy Bypass -File build-lite.ps1
 
-# 完整素材版
+# 完整素材版（111 MB）
 powershell -ExecutionPolicy Bypass -File build.ps1
 
 # 管理端
