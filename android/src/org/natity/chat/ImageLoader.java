@@ -115,4 +115,55 @@ public class ImageLoader {
         o2.inSampleSize = scale;
         return BitmapFactory.decodeByteArray(data, 0, data.length, o2);
     }
+
+    /** 圆形头像加载 */
+    public static long clearCache(android.content.Context c) {
+        long freed = 0;
+        try {
+            java.io.File dir = new java.io.File(c.getCacheDir(), "img");
+            if (dir.isDirectory()) {
+                for (java.io.File f : dir.listFiles()) {
+                    freed += f.length();
+                    f.delete();
+                }
+            }
+            MEM.evictAll();
+        } catch (Exception ignored) {}
+        return freed;
+    }
+
+    public static void loadCircle(String url, ImageView iv, int sizePx) {
+        if (url == null || url.isEmpty()) return;
+        final String key = url + "#circle@" + sizePx;
+        iv.setTag(key);
+        Bitmap cached = MEM.get(key);
+        if (cached != null) { iv.setImageBitmap(cached); return; }
+
+        POOL.execute(() -> {
+            Bitmap out = null;
+            try {
+                File f = new File(cacheDir, key(url));
+                byte[] data;
+                if (f.exists() && f.length() > 0) {
+                    data = readFile(f);
+                } else {
+                    data = download(url);
+                    if (data != null && data.length > 0) {
+                        try (FileOutputStream fos = new FileOutputStream(f)) { fos.write(data); }
+                    }
+                }
+                if (data != null) {
+                    Bitmap raw = decode(data, Math.max(sizePx * 2, 128));
+                    if (raw != null) out = Avatar.circle(raw);
+                }
+            } catch (Exception ignored) {}
+            final Bitmap bmp = out;
+            if (bmp != null) {
+                MEM.put(key, bmp);
+                Api.ui(() -> {
+                    if (key.equals(iv.getTag())) iv.setImageBitmap(bmp);
+                });
+            }
+        });
+    }
 }

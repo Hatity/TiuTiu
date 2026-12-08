@@ -80,6 +80,27 @@ public class Ui {
         return full.format(new Date(ts * 1000));
     }
 
+
+    /** 聊天气泡上方的时间标签：今天显示 HH:mm，昨天显示「昨天 HH:mm」 */
+    public static String timeLabel(long ts) {
+        if (ts <= 0) return "";
+        Date d = new Date(ts * 1000);
+        SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
+        String today = new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date());
+        String day = new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(d);
+        if (today.equals(day)) return hm.format(d);
+
+        long yesterday = (System.currentTimeMillis() - 86400000L);
+        String y = new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date(yesterday));
+        if (y.equals(day)) return "昨天 " + hm.format(d);
+
+        String year = new SimpleDateFormat("yyyy", Locale.ROOT).format(d);
+        String nowYear = new SimpleDateFormat("yyyy", Locale.ROOT).format(new Date());
+        SimpleDateFormat f = new SimpleDateFormat(
+                year.equals(nowYear) ? "M月d日 HH:mm" : "yyyy年M月d日 HH:mm", Locale.getDefault());
+        return f.format(d);
+    }
+
     public static String size(long bytes) {
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return String.format(Locale.ROOT, "%.1f KB", bytes / 1024f);

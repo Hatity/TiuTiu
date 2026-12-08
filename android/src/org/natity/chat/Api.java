@@ -23,7 +23,15 @@ import java.util.concurrent.Executors;
 public class Api {
 
     private static final String TAG = "Api";
-    public static String BASE = "https://natity.org";
+    /** 首选地址；连不上会自动切到下面的备用地址 */
+    public static String BASE = "https://tt.natity.org";
+
+    /** 备用入口：依次尝试，成功一个就把 BASE 固定为它 */
+    public static final String[] FALLBACK = {
+            "https://tt.natity.org",
+            "https://cosmetics-mike-score-pillow.trycloudflare.com",
+            "http://43.129.172.65"
+    };
 
     public static String token = "";
     public static JSONObject me = new JSONObject();
@@ -52,7 +60,7 @@ public class Api {
     public static void load(Context c) {
         SharedPreferences sp = c.getSharedPreferences("natity", Context.MODE_PRIVATE);
         token = sp.getString("token", "");
-        BASE = sp.getString("base", BASE);
+        BASE = "https://tt.natity.org";  // 锁定，不可修改
         try { me = new JSONObject(sp.getString("me", "{}")); } catch (Exception ignored) {}
     }
 
@@ -68,19 +76,55 @@ public class Api {
         save(c);
     }
 
+    public static String Base() { return BASE; }
+
     public static String myNick() { return me.optString("nickname", "我"); }
 
     public static int myId() { return me.optInt("id", 0); }
 
     // ---------------------------------------------------------------- 核心
     private static JSONObject exec(String method, String path, JSONObject body,
-                                   byte[] raw, String contentType) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(BASE + path).openConnection();
+                                   byte[] raw, String contentType) {
+        java.util.List<String> candidates = new java.util.ArrayList<>();
+        candidates.add(BASE);
+        for (String b : FALLBACK) if (!candidates.contains(b)) candidates.add(b);
+
+        String lastError = "网络不可用";
+
+        for (String base : candidates) {
+            try {
+                JSONObject r = execOn(base, method, path, body, raw, contentType);
+                if (!base.equals(BASE)) {
+                    BASE = base;
+                    Log.i(TAG, "已切换到可用入口: " + base);
+                }
+                return r;
+            } catch (Exception e) {
+                lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
+                Log.w(TAG, "入口不可用 " + base + " -> " + lastError);
+            }
+        }
+
+        JSONObject o = new JSONObject();
+        try {
+            o.put("ok", false);
+            o.put("error", "NETWORK");
+            o.put("message", "连不上服务器，请检查网络后重试");
+        } catch (Exception ignored) {}
+        return o;
+    }
+
+    /** 在指定入口上完成一次请求 */
+    private static JSONObject execOn(String base, String method, String path,
+                                     JSONObject body, byte[] raw, String contentType) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(base + path).openConnection();
         conn.setRequestMethod(method);
-        conn.setConnectTimeout(15000);
+        conn.setConnectTimeout(6000);
         conn.setReadTimeout(30000);
+        conn.setInstanceFollowRedirects(true);
         conn.setRequestProperty("Accept", "application/json");
         if (!token.isEmpty()) conn.setRequestProperty("Authorization", "Bearer " + token);
+
         if (body != null) {
             byte[] b = body.toString().getBytes("UTF-8");
             conn.setDoOutput(true);
@@ -94,6 +138,7 @@ public class Api {
             conn.setFixedLengthStreamingMode(raw.length);
             try (OutputStream os = conn.getOutputStream()) { os.write(raw); }
         }
+
         int code = conn.getResponseCode();
         InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
         String text = readAll(is);
@@ -171,6 +216,170 @@ public class Api {
         JSONObject b = new JSONObject();
         try { b.put("username", u); b.put("password", p); } catch (Exception ignored) {}
         runObj("POST", "/api/auth/login", b, cb);
+    }
+
+
+    public static void emailRequest(String email, Cb cb) {
+        org.json.JSONObject b = new org.json.JSONObject();
+        try { b.put("email", email); } catch (Exception ignored) {}
+        runObj("POST", "/api/auth/email/request", b, cb);
+    }
+
+    public static void emailLogin(String email, String code, Cb cb) {
+        org.json.JSONObject b = new org.json.JSONObject();
+        try { b.put("email", email); b.put("code", code); } catch (Exception ignored) {}
+        runObj("POST", "/api/auth/email/login", b, cb);
+    }
+
+
+    // ---------------------------------------------------------------- 撤回 / 收藏
+    public static void recall(int msgId, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("reason", ""); } catch (Exception ignored) {}
+        runObj("POST", "/api/messages/" + msgId + "/recall", b, cb);
+    }
+
+    public static void adminRecall(int msgId, String reason, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("reason", reason); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/messages/" + msgId + "/recall", b, cb);
+    }
+
+    public static void favoriteAdd(int msgId, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("message_id", msgId); } catch (Exception ignored) {}
+        runObj("POST", "/api/favorites", b, cb);
+    }
+
+    public static void favorites(ArrCb cb) {
+        runArr("/api/favorites", cb);
+    }
+
+    public static void favoriteDelete(int fid, Cb cb) {
+        runObj("DELETE", "/api/favorites/" + fid, null, cb);
+    }
+
+    // ---------------------------------------------------------------- 管理员
+    public static boolean isAdmin() {
+        return "admin".equals(me.optString("role"));
+    }
+
+    public static void adminOverview(Cb cb) {
+        runObj("GET", "/api/admin/overview", null, cb);
+    }
+
+
+    public static void adminUsersSorted(String q, String sort, ArrCb cb) {
+        String path = "/api/admin/users?sort=" + (sort == null ? "number_asc" : sort);
+        if (q != null && !q.isEmpty()) {
+            try { path += "&q=" + URLEncoder.encode(q, "UTF-8"); } catch (Exception ignored) {}
+        }
+        runArr(path, cb);
+    }
+
+    public static void adminUsers(String q, ArrCb cb) {
+        String path = "/api/admin/users";
+        if (q != null && !q.isEmpty()) {
+            try { path += "?q=" + URLEncoder.encode(q, "UTF-8"); } catch (Exception ignored) {}
+        }
+        runArr(path, cb);
+    }
+
+    public static void adminCreateUser(String username, String password, String nickname, Cb cb) {
+        JSONObject b = new JSONObject();
+        try {
+            b.put("username", username);
+            b.put("password", password);
+            b.put("nickname", nickname);
+        } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/users", b, cb);
+    }
+
+    public static void adminBan(int userId, boolean banned, String reason, int days, Cb cb) {
+        JSONObject b = new JSONObject();
+        try {
+            b.put("banned", banned);
+            b.put("reason", reason);
+            b.put("days", days);
+        } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/users/" + userId + "/ban", b, cb);
+    }
+
+    public static void adminChatMessages(int chatId, ArrCb cb) {
+        runArr("/api/admin/chats/" + chatId + "/messages?limit=100", cb);
+    }
+
+
+    // ---------------------------------------------------------------- 举报 / 禁言
+    public static void report(int msgId, String reason, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("message_id", msgId); b.put("reason", reason); } catch (Exception ignored) {}
+        runObj("POST", "/api/reports", b, cb);
+    }
+
+    public static void adminReports(ArrCb cb) { runArr("/api/admin/reports", cb); }
+
+    public static void adminResolveReport(int rid, String action, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("action", action); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/reports/" + rid + "/resolve", b, cb);
+    }
+
+
+
+    public static void adminServiceChats(ArrCb cb) { runArr("/api/admin/service/chats", cb); }
+
+    public static void adminServiceReply(int chatId, String text, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("chat_id", chatId); b.put("text", text); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/service/reply", b, cb);
+    }
+
+    public static void adminBroadcast(String text, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("text", text); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/broadcast", b, cb);
+    }
+
+    public static void adminChats(String type, ArrCb cb) {
+        String path = "/api/admin/chats";
+        if (type != null && !type.isEmpty()) path += "?type=" + type;
+        runArr(path, cb);
+    }
+
+    public static void adminUserChats(int userId, ArrCb cb) {
+        runArr("/api/admin/users/" + userId + "/chats", cb);
+    }
+
+    public static void adminMute(int userId, boolean mute, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("mode", mute ? "mute" : "unmute"); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/users/" + userId + "/ban", b, cb);
+    }
+
+    public static boolean isMuted() { return me.optInt("muted") == 1; }
+
+
+    public static void setNotice(int chatId, String text, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("notice", text); } catch (Exception ignored) {}
+        runObj("POST", "/api/chats/" + chatId + "/notice", b, cb);
+    }
+
+    public static void kickMember(int chatId, int userId, Cb cb) {
+        runObj("POST", "/api/chats/" + chatId + "/members/" + userId + "/remove",
+                new JSONObject(), cb);
+    }
+
+
+    public static void transferOwner(int chatId, int userId, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("user_id", userId); } catch (Exception ignored) {}
+        runObj("POST", "/api/chats/" + chatId + "/owner", b, cb);
+    }
+
+    public static void leaveChat(int chatId, Cb cb) {
+        runObj("POST", "/api/chats/" + chatId + "/leave", new JSONObject(), cb);
     }
 
     public static void logoutRemote() {

@@ -45,7 +45,12 @@ public class ChatActivity extends Activity {
     private ListView list;
     private EditText input;
     private LinearLayout panel;
+    private LinearLayout attach;
+    private TextView sendBtn;
     private boolean panelShown = false;
+    private LinearLayout noticeBar;
+    private TextView noticeText;
+    private int chatOwnerId = 0;
 
     private final Handler poll = new Handler(Looper.getMainLooper());
     private boolean running = true;
@@ -73,16 +78,68 @@ public class ChatActivity extends Activity {
         isGroup = getIntent().getBooleanExtra("is_group", false);
 
         LinearLayout root = UiKit.v(this);
-        root.setBackgroundColor(UiKit.BG);
+        root.setBackgroundColor(0xFF0E1013);
 
-        TextView back = UiKit.text(this, "‹", 30, UiKit.ACCENT, false);
-        UiKit.pad(back, this, 10, 0, 10, 4);
+        // ---------- 顶栏 ----------
+        LinearLayout top = UiKit.h(this);
+        top.setBackgroundColor(0xFF12151A);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 54)));
+
+        android.widget.ImageView back = UiKit.icon(this, R.drawable.ic_back, 22, 0xFFE8EAED);
+        UiKit.pad(back, this, 14, 0, 14, 0);
         back.setOnClickListener(v -> finish());
-        root.addView(UiKit.topBar(this, title, back, null));
+        top.addView(back);
+
+        LinearLayout titleBox = UiKit.v(this);
+        titleBox.setGravity(Gravity.CENTER);
+        titleBox.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView tvTitle = UiKit.text(this, title, 16.5f, 0xFFE8EAED, true);
+        tvTitle.setGravity(Gravity.CENTER);
+        titleBox.addView(tvTitle);
+        TextView tvSub = UiKit.text(this, "", 11, 0xFF9AA0A8, false);
+        tvSub.setGravity(Gravity.CENTER);
+        tvSub.setVisibility(View.GONE);
+        titleBox.addView(tvSub);
+        top.addView(titleBox);
+
+        android.widget.ImageView more = UiKit.icon(this, R.drawable.ic_more, 20, 0xFFE8EAED);
+        UiKit.pad(more, this, 14, 0, 14, 0);
+        more.setOnClickListener(v -> showChatInfo());
+        top.addView(more);
+
+        root.addView(top);
         root.addView(UiKit.divider(this));
+
+        noticeBar = UiKit.h(this);
+        noticeBar.setBackgroundColor(0xFF1B2430);
+        UiKit.pad(noticeBar, this, 14, 8, 14, 8);
+        noticeBar.setVisibility(View.GONE);
+        TextView noticeLabel = UiKit.text(this, "群公告", 11, 0xFF0A84FF, true);
+        noticeBar.addView(noticeLabel);
+        noticeText = UiKit.text(this, "", 12.5f, 0xFFB6BCC6, false);
+        noticeText.setPadding(Ui.dp(this, 8), 0, 0, 0);
+        noticeText.setMaxLines(1);
+        noticeText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        noticeBar.addView(noticeText, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView arrow = UiKit.text(this, "⌄", 12, 0xFF0A84FF, false);
+        arrow.setPadding(Ui.dp(this, 6), 0, 0, 0);
+        noticeBar.addView(arrow);
+        noticeBar.setOnClickListener(v -> {
+            boolean expanded = noticeText.getMaxLines() > 1;
+            noticeText.setMaxLines(expanded ? 1 : 6);
+            noticeText.setEllipsize(expanded
+                    ? android.text.TextUtils.TruncateAt.END : null);
+            arrow.setText(expanded ? "⌄" : "⌃");
+        });
+        root.addView(noticeBar);
 
         list = new ListView(this);
         list.setDividerHeight(0);
+        list.setBackgroundColor(0xFF0E1013);
         list.setTranscriptMode(ListView.TRANSCRIPT_MODE_NORMAL);
         adapter = new MsgAdapter(this);
         list.setAdapter(adapter);
@@ -90,19 +147,29 @@ public class ChatActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         panel = UiKit.v(this);
-        panel.setBackgroundColor(UiKit.CARD);
+        panel.setBackgroundColor(0xFF12151A);
         panel.setVisibility(View.GONE);
         root.addView(panel);
+
+        attach = UiKit.h(this);
+        attach.setBackgroundColor(0xFF12151A);
+        attach.setVisibility(View.GONE);
+        UiKit.pad(attach, this, 14, 10, 14, 10);
+        root.addView(attach);
 
         root.addView(UiKit.divider(this));
         root.addView(buildInputBar());
         setContentView(root);
+
+        adapter.setOnMsgLongClick(this::showMsgMenu);
 
         loadInitial();
         Api.chatDetail(chatId, new Api.Cb() {
             @Override public void ok(org.json.JSONObject d) {
                 Models.Chat c = Models.Chat.parse(d);
                 adapter.setNames(c.members);
+                chatOwnerId = c.ownerId;
+                showNotice(c.notice);
             }
             @Override public void err(String code, String msg) { }
         });
@@ -110,44 +177,278 @@ public class ChatActivity extends Activity {
 
     private LinearLayout buildInputBar() {
         LinearLayout bar = UiKit.h(this);
-        bar.setBackgroundColor(UiKit.CARD);
+        bar.setBackgroundColor(0xFF12151A);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
         UiKit.pad(bar, this, 8, 8, 8, 8);
 
-        TextView emojiBtn = UiKit.text(this, "😊", 22, UiKit.TEXT, false);
-        UiKit.pad(emojiBtn, this, 8, 4, 8, 4);
-        emojiBtn.setOnClickListener(v -> togglePanel());
-        bar.addView(emojiBtn);
-
-        TextView imgBtn = UiKit.text(this, "🖼", 20, UiKit.TEXT, false);
-        UiKit.pad(imgBtn, this, 8, 4, 8, 4);
-        imgBtn.setOnClickListener(v -> pickImage());
-        bar.addView(imgBtn);
-
-        TextView fileBtn = UiKit.text(this, "📎", 20, UiKit.TEXT, false);
-        UiKit.pad(fileBtn, this, 8, 4, 8, 4);
-        fileBtn.setOnClickListener(v -> pickFile());
-        bar.addView(fileBtn);
+        // 输入胶囊
+        LinearLayout pill = UiKit.h(this);
+        pill.setBackground(Ui.round(0xFF1F232A, Ui.dp(this, 20)));
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        UiKit.pad(pill, this, 6, 2, 6, 2);
 
         input = new EditText(this);
         input.setHint("说点什么…");
         input.setTextSize(15);
-        input.setBackground(Ui.round(0xFFF2F3F6, Ui.dp(this, 18)));
-        UiKit.pad(input, this, 14, 8, 14, 8);
+        input.setTextColor(0xFFE8EAED);
+        input.setHintTextColor(0xFF6E757F);
+        input.setBackgroundColor(Color.TRANSPARENT);
+        UiKit.pad(input, this, 12, 8, 6, 8);
         input.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMaxLines(4);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ilp.setMargins(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
-        bar.addView(input, ilp);
+        pill.addView(input, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView send = UiKit.button(this, "发送", UiKit.ACCENT, Color.WHITE);
-        send.setTextSize(14);
-        UiKit.pad(send, this, 14, 8, 14, 8);
-        send.setOnClickListener(v -> sendText());
-        bar.addView(send);
+        android.widget.ImageView sendIv = UiKit.icon(this, R.drawable.ic_send, 18, 0xFFFFFFFF);
+        sendIv.setBackground(Ui.round(0xFF0A84FF, Ui.dp(this, 16)));
+        sendIv.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                Ui.dp(this, 32), Ui.dp(this, 32));
+        slp.setMargins(0, 0, Ui.dp(this, 3), 0);
+        pill.addView(sendIv, slp);
+        sendIv.setOnClickListener(v -> sendText());
+
+        bar.addView(pill, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // 表情
+        android.widget.ImageView emojiBtn = UiKit.icon(this, R.drawable.ic_emoji, 24, 0xFFB6BCC6);
+        UiKit.pad(emojiBtn, this, 10, 0, 8, 0);
+        emojiBtn.setOnClickListener(v -> togglePanel());
+        bar.addView(emojiBtn);
+
+        // 附件
+        android.widget.ImageView plus = UiKit.icon(this, R.drawable.ic_attach, 22, 0xFFB6BCC6);
+        UiKit.pad(plus, this, 6, 0, 6, 0);
+        plus.setOnClickListener(v -> toggleAttach());
+        bar.addView(plus);
+
         return bar;
+    }
+
+    private void toggleAttach() {
+        boolean show = attach.getVisibility() != View.VISIBLE;
+        attach.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        attach.removeAllViews();
+
+        attach.addView(attachItem("相册", () -> { attach.setVisibility(View.GONE); pickImage(); }));
+        attach.addView(attachItem("文件", () -> { attach.setVisibility(View.GONE); pickFile(); }));
+        if (panel.getVisibility() == View.VISIBLE) { panel.setVisibility(View.GONE); panelShown = false; }
+    }
+
+    private View attachItem(String label, Runnable action) {
+        LinearLayout item = UiKit.v(this);
+        item.setGravity(Gravity.CENTER);
+        TextView ico = UiKit.text(this,
+                "相册".equals(label) ? "▣" : "▤", 22, 0xFF0A84FF, false);
+        ico.setGravity(Gravity.CENTER);
+        item.addView(ico);
+        TextView tv = UiKit.small(this, label);
+        tv.setGravity(Gravity.CENTER);
+        item.addView(tv);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        item.setLayoutParams(lp);
+        item.setOnClickListener(v -> action.run());
+        return item;
+    }
+
+    private void showChatInfo() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("会话：").append(title).append("\n");
+        sb.append("类型：").append(isGroup ? "群聊" : "单聊").append("\n");
+        int count = adapter.getCount();
+        sb.append("本机已加载 ").append(count).append(" 条消息\n");
+        sb.append("\n提示：长按消息暂不支持复制，可先截图保存。");
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
+                .setTitle("聊天信息")
+                .setMessage(sb.toString());
+        boolean canEdit = isGroup && (Api.isAdmin() || chatOwnerId == Api.myId());
+        if (canEdit) {
+            b.setNeutralButton("编辑群公告", (d, w) -> editNotice());
+        }
+        if (isGroup) {
+            b.setNegativeButton("群信息", (d, w) -> {
+                android.content.Intent i = new android.content.Intent(this, GroupInfoActivity.class);
+                i.putExtra(GroupInfoActivity.EXTRA_CHAT_ID, chatId);
+                startActivity(i);
+            });
+        }
+        b.setPositiveButton("知道了", null).show();
+    }
+
+
+    // ------------------------------------------------------------ 长按菜单
+    private void showMsgMenu(Models.Msg m) {
+        boolean mine = m.senderId == Api.myId();
+        boolean recalled = "recalled".equals(m.type);
+        if (recalled) {
+            Ui.toast(this, "该消息已撤回");
+            return;
+        }
+
+        java.util.List<String> items = new java.util.ArrayList<>();
+        java.util.List<Integer> codes = new java.util.ArrayList<>();
+
+        items.add("复制"); codes.add(1);
+        items.add("转发"); codes.add(2);
+        items.add("收藏"); codes.add(3);
+        items.add("删除"); codes.add(4);
+        if (mine && System.currentTimeMillis() / 1000 - m.createdAt <= 120) {
+            items.add("撤回"); codes.add(5);
+        }
+        if (!mine) {
+            items.add("举报"); codes.add(7);
+        }
+        if (Api.isAdmin()) {
+            items.add("管理员撤回（审核不通过）"); codes.add(6);
+        }
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(m.type.equals("text") ? preview(m.content) : typeName(m.type))
+                .setItems(items.toArray(new String[0]), (dlg, which) -> {
+                    switch (codes.get(which)) {
+                        case 1: doCopy(m); break;
+                        case 2: doForward(m); break;
+                        case 3: doFavorite(m); break;
+                        case 4: adapter.remove(m); Ui.toast(this, "已删除（仅本机）"); break;
+                        case 5: doRecall(m); break;
+                        case 6: doAdminRecall(m); break;
+                        case 7: doReport(m); break;
+                    }
+                })
+                .show();
+    }
+
+    private String preview(String s) {
+        if (s == null) return "";
+        return s.length() > 16 ? s.substring(0, 16) + "…" : s;
+    }
+
+    private String typeName(String t) {
+        if ("image".equals(t)) return "[图片]";
+        if ("sticker".equals(t)) return "[表情]";
+        if ("file".equals(t)) return "[文件]";
+        return "[消息]";
+    }
+
+    private void doCopy(Models.Msg m) {
+        String text = "text".equals(m.type) ? m.content
+                : Api.fileUrl(m.fileId);
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("TiuTiu", text));
+        Ui.toast(this, "已复制");
+    }
+
+    private void doFavorite(Models.Msg m) {
+        Api.favoriteAdd(m.id, new Api.Cb() {
+            @Override public void ok(JSONObject d) { Ui.toast(ChatActivity.this, "已收藏"); }
+            @Override public void err(String code, String msg) { Ui.toast(ChatActivity.this, msg); }
+        });
+    }
+
+    private void doRecall(Models.Msg m) {
+        Api.recall(m.id, new Api.Cb() {
+            @Override public void ok(JSONObject d) {
+                adapter.markRecalled(m, "你撤回了一条消息");
+                Ui.toast(ChatActivity.this, "已撤回");
+            }
+            @Override public void err(String code, String msg) { Ui.toast(ChatActivity.this, msg); }
+        });
+    }
+
+    private void doAdminRecall(Models.Msg m) {
+        Api.adminRecall(m.id, "该消息审核不通过，已被管理员撤回", new Api.Cb() {
+            @Override public void ok(JSONObject d) {
+                adapter.markRecalled(m, "该消息审核不通过，已被管理员撤回");
+                Ui.toast(ChatActivity.this, "已按审核不通过撤回");
+            }
+            @Override public void err(String code, String msg) { Ui.toast(ChatActivity.this, msg); }
+        });
+    }
+
+
+    private void doReport(Models.Msg m) {
+        final String[] reasons = {"垃圾广告", "色情低俗", "辱骂攻击", "违法违规", "其他"};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("举报这条消息")
+                .setItems(reasons, (dlg, which) -> {
+                    Api.report(m.id, reasons[which], new Api.Cb() {
+                        @Override public void ok(JSONObject d) {
+                            Ui.toast(ChatActivity.this, "已举报，管理员会尽快处理");
+                        }
+                        @Override public void err(String code, String msg) {
+                            Ui.toast(ChatActivity.this, msg);
+                        }
+                    });
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void doForward(Models.Msg m) {
+        Api.chats(new Api.ArrCb() {
+            @Override public void ok(org.json.JSONArray a) {
+                java.util.List<Models.Chat> chats = Models.Chat.parseList(a);
+                if (chats.isEmpty()) { Ui.toast(ChatActivity.this, "没有可转发的会话"); return; }
+                String[] names = new String[chats.size()];
+                for (int i = 0; i < chats.size(); i++) names[i] = chats.get(i).title;
+
+                new android.app.AlertDialog.Builder(ChatActivity.this)
+                        .setTitle("转发到")
+                        .setItems(names, (dlg, which) -> {
+                            Models.Chat target = chats.get(which);
+                            Api.send(target.id, m.type, m.content, m.fileId, new Api.Cb() {
+                                @Override public void ok(JSONObject d) {
+                                    Ui.toast(ChatActivity.this, "已转发到「" + target.title + "」");
+                                }
+                                @Override public void err(String code, String msg) {
+                                    Ui.toast(ChatActivity.this, msg);
+                                }
+                            });
+                        })
+                        .show();
+            }
+            @Override public void err(String code, String msg) { Ui.toast(ChatActivity.this, msg); }
+        });
+    }
+
+    private void showNotice(String text) {
+        if (noticeBar == null) return;
+        if (text == null || text.trim().isEmpty()) {
+            noticeBar.setVisibility(View.GONE);
+        } else {
+            noticeText.setText(text.trim());
+            noticeBar.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void editNotice() {
+        final EditText et = new EditText(this);
+        et.setText(noticeText.getText().toString());
+        et.setHint("输入群公告");
+        et.setMinLines(3);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("群公告")
+                .setView(et)
+                .setPositiveButton("保存", (d, w) -> {
+                    String text = et.getText().toString().trim();
+                    Api.setNotice(chatId, text, new Api.Cb() {
+                        @Override public void ok(JSONObject r) {
+                            showNotice(text);
+                            Ui.toast(ChatActivity.this, "公告已更新");
+                        }
+                        @Override public void err(String code, String msg) {
+                            Ui.toast(ChatActivity.this, msg);
+                        }
+                    });
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     // ------------------------------------------------------------ 消息
@@ -172,6 +473,7 @@ public class ChatActivity extends Activity {
                     lastId = msgs.get(msgs.size() - 1).id;
                     adapter.append(msgs);
                     scrollBottom();
+                    Sound.play(ChatActivity.this, "recv");
                 }
             }
             @Override public void err(String c, String m) {}
@@ -187,6 +489,7 @@ public class ChatActivity extends Activity {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
         input.setText("");
+        Sound.play(this, "send");
         Api.send(chatId, "text", text, "", new Api.Cb() {
             @Override public void ok(JSONObject d) {
                 Models.Msg m = Models.Msg.parse(d);

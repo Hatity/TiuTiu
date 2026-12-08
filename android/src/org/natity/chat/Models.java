@@ -15,6 +15,7 @@ public class Models {
         public String nickname = "";
         public String avatar = "";
         public boolean isFriend;
+        public String role = "user";
 
         public static User parse(JSONObject o) {
             User u = new User();
@@ -23,6 +24,7 @@ public class Models {
             u.nickname = o.optString("nickname", u.username);
             u.avatar = o.optString("avatar");
             u.isFriend = o.optBoolean("is_friend", false);
+            u.role = o.optString("role", "user");
             return u;
         }
 
@@ -41,6 +43,7 @@ public class Models {
         public String content = "";
         public String fileId = "";
         public long createdAt;
+        public int recalled;
 
         public static Msg parse(JSONObject o) {
             Msg m = new Msg();
@@ -51,6 +54,7 @@ public class Models {
             m.content = o.optString("content");
             m.fileId = o.optString("file_id");
             m.createdAt = o.optLong("created_at");
+            m.recalled = o.optInt("recalled", 0);
             return m;
         }
 
@@ -72,12 +76,14 @@ public class Models {
         public long updatedAt;
         public List<User> members = new ArrayList<>();
         public Msg last;
+        public String notice = "";
 
         public static Chat parse(JSONObject o) {
             Chat c = new Chat();
             c.id = o.optInt("id");
             c.type = o.optString("type", "private");
             c.title = o.optString("title");
+            c.notice = o.optString("notice");
             c.ownerId = o.optInt("owner_id");
             c.updatedAt = o.optLong("updated_at");
             JSONArray ms = o.optJSONArray("members");

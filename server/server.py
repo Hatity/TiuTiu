@@ -34,10 +34,18 @@ import os
 import re
 import sqlite3
 import hashlib
+import hmac
 import secrets
 import time
 import threading
 import mimetypes
+import random
+import smtplib
+import ssl as _ssl
+from email.mime.text import MIMEText
+from email import policy as _policy
+from email.header import Header
+from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote
 
@@ -46,6 +54,26 @@ DB_PATH = os.path.join(BASE, "chat.db")
 FILE_DIR = os.path.join(BASE, "files")
 HOST = os.environ.get("CHAT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CHAT_PORT", "8000"))
+
+# ---- 邮件验证码 ----
+SMTP_HOST = os.environ.get("SMTP_HOST", "")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "465"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
+SMTP_FROM = os.environ.get("SMTP_FROM", "") or SMTP_USER
+SMTP_SSL = os.environ.get("SMTP_SSL", "1") != "0"
+SMTP_TLS = os.environ.get("SMTP_TLS", "1") != "0"
+SMTP_NAME = os.environ.get("SMTP_NAME", "TiuTiu")
+DEV_MODE = os.environ.get("CHAT_DEV", "0") == "1"
+CODE_TTL = 300            # 验证码有效期 5 分钟
+CODE_RESEND = 60          # 重发间隔
+CODE_HOURLY = 5           # 每邮箱每小时上限
+
+# ---- 撤回 / 管理 ----
+RECALL_WINDOW = 120       # 自己撤回消息的时限（秒）
+SERVICE_USERNAME = "tiutiu_service"   # 官方服务号账号
+SERVICE_NICK = "TiuTiu服务"
+ADMIN_USERNAME = os.environ.get("CHAT_ADMIN", "admin")
 
 MAX_BODY = 32 * 1024 * 1024          # 单次请求上限 32 MB
 RATE_WINDOW = 60                     # 秒
@@ -136,6 +164,40 @@ CREATE TABLE IF NOT EXISTS messages(
 );
 CREATE INDEX IF NOT EXISTS idx_msg_chat ON messages(chat_id, id);
 
+CREATE TABLE IF NOT EXISTS reports(
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  msg_id      INTEGER NOT NULL,
+  chat_id     INTEGER NOT NULL,
+  reporter_id INTEGER NOT NULL,
+  reason      TEXT,
+  status      TEXT DEFAULT 'pending',
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_report_status ON reports(status, id);
+
+CREATE TABLE IF NOT EXISTS favorites(
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL,
+  msg_id      INTEGER NOT NULL,
+  chat_id     INTEGER NOT NULL,
+  sender_id   INTEGER NOT NULL,
+  type        TEXT NOT NULL,
+  content     TEXT,
+  file_id     TEXT,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_fav_user ON favorites(user_id, id);
+
+CREATE TABLE IF NOT EXISTS email_codes(
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  email       TEXT NOT NULL,
+  code        TEXT NOT NULL,
+  expires_at  INTEGER NOT NULL,
+  used        INTEGER DEFAULT 0,
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_code_email ON email_codes(email, id);
+
 CREATE TABLE IF NOT EXISTS files(
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
@@ -151,6 +213,46 @@ CREATE TABLE IF NOT EXISTS files(
 def init_db():
     c = conn()
     c.executescript(SCHEMA)
+    # 迁移：老库补 email 列
+    cols = [r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+    if "email" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN email TEXT")
+    if "role" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'")
+    if "banned" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN banned INTEGER DEFAULT 0")
+    if "ban_reason" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN ban_reason TEXT DEFAULT ''")
+    if "ban_until" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN ban_until INTEGER DEFAULT 0")
+    if "muted" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN muted INTEGER DEFAULT 0")
+    if "number" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN number TEXT")
+    if "gender" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN gender TEXT DEFAULT ''")
+    if "profile_done" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN profile_done INTEGER DEFAULT 0")
+        # 老账号视为已完成
+        c.execute("UPDATE users SET profile_done=1")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_number "
+              "ON users(number) WHERE number IS NOT NULL AND number<>''")
+
+    ccols = [r["name"] for r in c.execute("PRAGMA table_info(chats)").fetchall()]
+    if "notice" not in ccols:
+        c.execute("ALTER TABLE chats ADD COLUMN notice TEXT DEFAULT ''")
+    if "notice_at" not in ccols:
+        c.execute("ALTER TABLE chats ADD COLUMN notice_at INTEGER DEFAULT 0")
+
+    mcols = [r["name"] for r in c.execute("PRAGMA table_info(messages)").fetchall()]
+    if "recalled" not in mcols:
+        c.execute("ALTER TABLE messages ADD COLUMN recalled INTEGER DEFAULT 0")
+    if "recall_reason" not in mcols:
+        c.execute("ALTER TABLE messages ADD COLUMN recall_reason TEXT DEFAULT ''")
+    if "recalled_by" not in mcols:
+        c.execute("ALTER TABLE messages ADD COLUMN recalled_by INTEGER DEFAULT 0")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_email "
+              "ON users(email) WHERE email IS NOT NULL AND email<>''")
     c.commit()
     c.close()
 
@@ -174,16 +276,38 @@ def safe_filename(name: str) -> str:
 
 
 def row_user(r) -> dict:
-    return {
+    d = {
         "id": r["id"],
         "username": r["username"],
         "nickname": r["nickname"],
         "avatar": r["avatar"] or "",
     }
+    keys = r.keys()
+    if "gender" in keys:
+        d["gender"] = r["gender"] or ""
+    if "profile_done" in keys:
+        d["profile_done"] = int(r["profile_done"] or 0)
+    if "number" in keys:
+        num = r["number"] or ""
+        d["number"] = num
+        # 特殊账号用 S0/S1/S2/S3 存储，显示成 #0 #1 #2 #3
+        if num.startswith("S"):
+            d["no"] = num[1:]
+        else:
+            d["no"] = num
+    if "role" in keys:
+        d["role"] = r["role"] or "user"
+    if "banned" in keys:
+        d["banned"] = int(r["banned"] or 0)
+        d["muted"] = int(r["muted"] or 0) if "muted" in keys else 0
+        d["ban_reason"] = r["ban_reason"] or ""
+        d["ban_until"] = int(r["ban_until"] or 0)
+    return d
 
 
 def row_msg(r) -> dict:
-    return {
+    recalled = int(r["recalled"] or 0) if "recalled" in r.keys() else 0
+    d = {
         "id": r["id"],
         "chat_id": r["chat_id"],
         "sender_id": r["sender_id"],
@@ -191,12 +315,220 @@ def row_msg(r) -> dict:
         "content": r["content"],
         "file_id": r["file_id"] or "",
         "created_at": r["created_at"],
+        "recalled": recalled,
     }
+    if recalled:
+        d["recall_reason"] = (r["recall_reason"] or "") if "recall_reason" in r.keys() else ""
+        d["type"] = "recalled"
+        d["content"] = d["recall_reason"] or "消息已被撤回"
+        d["file_id"] = ""
+    return d
 
+
+
+
+# --------------------------------------------------------------------------
+#  TiuTiu 服务号
+# --------------------------------------------------------------------------
+def ensure_service_account():
+    """确保官方服务号存在，返回其 user id"""
+    c = conn()
+    r = c.execute("SELECT id FROM users WHERE username=?", (SERVICE_USERNAME,)).fetchone()
+    if r:
+        c.close()
+        return r["id"]
+    salt = secrets.token_hex(16)
+    cur = c.execute(
+        "INSERT INTO users(username,nickname,salt,pwd,role,created_at) VALUES(?,?,?,?,?,?)",
+        (SERVICE_USERNAME, SERVICE_NICK, salt,
+         hash_pwd(secrets.token_hex(16), salt), "service", now()))
+    c.commit()
+    uid = cur.lastrowid
+    c.close()
+    return uid
+
+
+SERVICE_HELP = (
+    "TiuTiu服务 · 帮助\n"
+    "\n"
+    "直接回复数字或关键词：\n"
+    "1  如何注册账号\n"
+    "2  登录不上怎么办\n"
+    "3  忘记密码\n"
+    "4  发送失败 / 提示禁言\n"
+    "5  文件与图片限制\n"
+    "6  举报与申诉\n"
+    "\n"
+    "其他问题直接留言，管理员会看到。"
+)
+
+
+def bot_reply(text: str) -> str:
+    t = (text or "").strip().lower()
+    if not t:
+        return SERVICE_HELP
+    if t in ("1", "注册") or "注册" in t:
+        return ("注册账号需要管理员开通。\n\n"
+                "· 打开「TiuTiu 注册器」→ 管理后台 → 新建账号\n"
+                "· 输入用户名（3-32 位字母数字下划线）和密码（≥6 位）\n"
+                "· 创建后即可在 TiuTiu 客户端登录\n\n"
+                "自助注册暂未开放。")
+    if t in ("2", "登录") or "登录" in t or "登录不上" in t:
+        return ("登录不上的常见原因：\n\n"
+                "· 账号或密码错误（区分大小写）\n"
+                "· 账号被封禁 → 会提示原因和解封时间\n"
+                "· 网络不通 → 换个网络或稍后重试\n\n"
+                "如果都排除还不行，把用户名发我，帮你查。")
+    if t in ("3", "密码") or "忘记密码" in t or "改密码" in t:
+        return ("密码暂不支持自助重置。\n\n"
+                "请联系管理员提供用户名，重置后会给你一个新密码。")
+    if t in ("4", "禁言") or "禁言" in t or "发不出" in t or "发送失败" in t:
+        return ("发送失败的两种情况：\n\n"
+                "· 提示「你已被禁言」→ 账号处于只读状态，可看不能发\n"
+                "· 提示「账号已被封禁」→ 完全不能使用，登录也会被拒\n\n"
+                "对处理有异议可以直接在这里留言申诉。")
+    if t in ("5", "文件") or "文件" in t or "图片" in t or "大小" in t:
+        return ("文件与图片限制：\n\n"
+                "· 单个文件最大 32 MB\n"
+                "· 图片支持 JPG / PNG / GIF / WebP\n"
+                "· 表情包 12 张内置，首次发送会自动上传\n"
+                "· 文本单条最多 4000 字")
+    if t in ("6", "举报") or "举报" in t or "申诉" in t:
+        return ("举报与申诉：\n\n"
+                "· 长按别人的消息 → 举报 → 选择原因\n"
+                "· 管理员会在管理端「举报待审」里处理\n"
+                "· 被误处理的可以在这里留言说明情况")
+    if "人工" in t or "客服" in t or "管理员" in t:
+        return "已记录你的留言，管理员上线后会查看。\n你也可以继续描述具体问题。"
+    if "你好" in t or "hi" in t or "hello" in t or "在吗" in t:
+        return "你好，我是 TiuTiu服务。\n回复「帮助」查看常见问题，或直接描述你的问题。"
+    if "帮助" in t or "help" in t or t == "?":
+        return SERVICE_HELP
+
+    return ("收到你的留言：「" + (text or "")[:40] + "」\n\n"
+            "管理员会尽快查看。\n回复「帮助」查看常见问题，"
+            "输入 1-6 查看具体说明。")
+
+
+
+# --------------------------------------------------------------------------
+#  账号编号：8 位数字，Mialow=0 Natity=1 TiuTiu=2 预留 3，其余从 4 开始
+# --------------------------------------------------------------------------
+SPECIAL_NUMBERS = {"Mialow": "S0", "Natity": "S1", "TiuTiu": "S2", "tiutiu_service": "S3"}
+NUMBER_START = 0
+
+
+def next_number(c) -> str:
+    """取下一个可用编号"""
+    n = NUMBER_START
+    while True:
+        cand = f"{n:08d}"
+        if not c.execute("SELECT 1 FROM users WHERE number=?", (cand,)).fetchone():
+            return cand
+        n += 1
+
+
+def assign_number(c, uid, prefer: str = "") -> str:
+    num = prefer
+    if not num:
+        num = next_number(c)
+    c.execute("UPDATE users SET number=? WHERE id=?", (num, uid))
+    c.commit()
+    return num
+
+
+
+
+OFFICIAL_GROUP_TITLE = "TiuTiu 用户群"
+
+
+def ensure_official_group():
+    """官方群：所有新注册用户自动加入"""
+    sid = ensure_service_account()
+    c = conn()
+    r = c.execute("SELECT id FROM chats WHERE type='group' AND title=?",
+                  (OFFICIAL_GROUP_TITLE,)).fetchone()
+    if r:
+        cid = r["id"]
+    else:
+        t = now()
+        cur = c.execute(
+            "INSERT INTO chats(type,title,owner_id,created_at,updated_at) "
+            "VALUES('group',?,?,?,?)", (OFFICIAL_GROUP_TITLE, sid, t, t))
+        cid = cur.lastrowid
+        c.execute("INSERT OR IGNORE INTO chat_members(chat_id,user_id,joined_at) VALUES(?,?,?)",
+                  (cid, sid, t))
+        c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (cid, sid, "system", "官方群已创建，新用户会自动加入。", "", t))
+        c.commit()
+        print("created official group", cid, flush=True)
+    c.close()
+    return cid
+
+
+def join_official_group(uid):
+    try:
+        cid = ensure_official_group()
+        c = conn()
+        existed = c.execute(
+            "SELECT 1 FROM chat_members WHERE chat_id=? AND user_id=?", (cid, uid)).fetchone()
+        c.execute("INSERT OR IGNORE INTO chat_members(chat_id,user_id,joined_at) VALUES(?,?,?)",
+                  (cid, uid, now()))
+        if not existed:
+            u = c.execute("SELECT nickname FROM users WHERE id=?", (uid,)).fetchone()
+            nick = u["nickname"] if u else "新成员"
+            t = now()
+            c.execute(
+                "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (cid, uid, "system", f"{nick} 加入了群聊", "", t))
+            c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        c.commit()
+        c.close()
+        return cid
+    except Exception:
+        import traceback; traceback.print_exc()
+        return 0
 
 # --------------------------------------------------------------------------
 #  业务
 # --------------------------------------------------------------------------
+
+
+# --------------------------------------------------------------------------
+#  邮件验证码
+# --------------------------------------------------------------------------
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
+
+
+def smtp_ready() -> bool:
+    return bool(SMTP_HOST and SMTP_USER and SMTP_PASS)
+
+
+def send_mail(to_addr: str, subject: str, body: str) -> None:
+    """同步发送，失败抛异常"""
+    msg = MIMEText(body, "plain", "utf-8", policy=_policy.SMTP)
+    msg["Subject"] = Header(subject, "utf-8")
+    msg["From"] = formataddr((str(Header(SMTP_NAME, "utf-8")), SMTP_FROM))
+    msg["To"] = to_addr
+
+    if SMTP_SSL:
+        ctx = _ssl.create_default_context()
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=15) as s:
+            s.login(SMTP_USER, SMTP_PASS)
+            s.sendmail(SMTP_FROM, [to_addr], msg.as_string())
+    else:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as s:
+            s.ehlo()
+            if SMTP_TLS:
+                s.starttls(context=_ssl.create_default_context())
+                s.ehlo()
+            s.login(SMTP_USER, SMTP_PASS)
+            s.sendmail(SMTP_FROM, [to_addr], msg.as_string())
+
+
 class Api:
     def __init__(self, h):
         self.h = h
@@ -206,9 +538,9 @@ class Api:
     def register(self, d):
         u = (d.get("username") or "").strip()
         p = d.get("password") or ""
-        nick = (d.get("nickname") or u).strip()[:24]
-        if not re.fullmatch(r"[A-Za-z0-9_]{3,32}", u):
-            return 400, "BAD_USERNAME", "用户名只能是 3-32 位字母数字下划线"
+        nick = (d.get("nickname") or u).strip()[:15] or u[:15]
+        if not re.fullmatch(r"[A-Za-z0-9_]{4,12}", u):
+            return 400, "BAD_USERNAME", "用户名只能是 4-12 位字母数字下划线"
         if len(p) < 6:
             return 400, "BAD_PASSWORD", "密码至少 6 位"
         salt = secrets.token_hex(16)
@@ -221,16 +553,53 @@ class Api:
         except sqlite3.IntegrityError:
             return 400, "USERNAME_TAKEN", "用户名已被占用"
         uid = self.c.execute("SELECT id FROM users WHERE username=?", (u,)).fetchone()["id"]
+        try:
+            assign_number(self.c, uid)
+        except Exception:
+            pass
+        try:
+            join_official_group(uid)
+        except Exception:
+            pass
+        try:
+            self._service_chat(uid)
+            self._service_send(uid,
+                "注册成功 🎉\n\n"
+                "欢迎你，" + nick + "！\n"
+                "账号：" + u + "\n\n"
+                "· 加好友：通讯录 → 右上角添加，搜用户名\n"
+                "· 有问题直接在这里回复，输入「帮助」看说明")
+        except Exception:
+            import traceback; traceback.print_exc()
         return 200, "OK", {"token": self._token(uid), "user": self._user(uid)}
 
     def login(self, d):
         u = (d.get("username") or "").strip()
         p = d.get("password") or ""
         r = self.c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
+        if not r and u.isdigit():
+            r = self.c.execute("SELECT * FROM users WHERE number=?", (u.rjust(8, "0"),)).fetchone()
         if not r or hash_pwd(p, r["salt"]) != r["pwd"]:
             return 401, "BAD_CREDENTIALS", "用户名或密码错误"
+        if int(r["banned"] or 0):
+            reason = r["ban_reason"] or "违反社区规范"
+            until = int(r["ban_until"] or 0)
+            tip = f"账号已被封禁：{reason}"
+            if until:
+                tip += f"（解封时间 {time.strftime('%Y-%m-%d %H:%M', time.localtime(until))}）"
+            return 403, "ACCOUNT_BANNED", tip
         self.c.execute("UPDATE users SET last_seen=? WHERE id=?", (now(), r["id"]))
         self.c.commit()
+        if (r["role"] or "") != "service":
+            try:
+                self._service_chat(r["id"])
+                self._service_send(r["id"],
+                    "登录成功 ✅\n"
+                    + time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+                    + "\n如果不是你本人操作，请立即修改密码。\n"
+                    "回复「帮助」查看常见问题。")
+            except Exception:
+                import traceback; traceback.print_exc()
         return 200, "OK", {"token": self._token(r["id"]), "user": self._user(r["id"])}
 
     def _token(self, uid):
@@ -243,6 +612,99 @@ class Api:
     def _user(self, uid):
         r = self.c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
         return row_user(r) if r else None
+
+
+    # ---------- 邮箱验证码 ----------
+    def email_request(self, d):
+        email = (d.get("email") or "").strip().lower()[:120]
+        if not EMAIL_RE.match(email):
+            return 400, "BAD_EMAIL", "邮箱格式不正确"
+
+        t = now()
+        last = self.c.execute(
+            "SELECT created_at FROM email_codes WHERE email=? ORDER BY id DESC LIMIT 1",
+            (email,)).fetchone()
+        if last and t - last["created_at"] < CODE_RESEND:
+            wait = CODE_RESEND - (t - last["created_at"])
+            return 429, "TOO_SOON", f"请 {wait} 秒后再试"
+
+        hour = self.c.execute(
+            "SELECT COUNT(*) c FROM email_codes WHERE email=? AND created_at>?",
+            (email, t - 3600)).fetchone()["c"]
+        if hour >= CODE_HOURLY:
+            return 429, "TOO_MANY", "该邮箱请求过于频繁，请稍后再试"
+
+        code = "%06d" % random.randint(0, 999999)
+        self.c.execute(
+            "INSERT INTO email_codes(email,code,expires_at,created_at) VALUES(?,?,?,?)",
+            (email, code, t + CODE_TTL, t))
+        self.c.commit()
+
+        if not smtp_ready():
+            if DEV_MODE:
+                return 200, "OK", {"sent": False, "dev_code": code,
+                                   "expires_in": CODE_TTL,
+                                   "note": "服务端未配置 SMTP，开发模式下直接返回验证码"}
+            return 503, "EMAIL_UNAVAILABLE", "邮件服务暂未配置，请使用账号密码登录"
+
+        body = (f"你的 TiuTiu 登录验证码是：{code}\n\n"
+                f"有效期 {CODE_TTL // 60} 分钟，请勿转发给他人。\n"
+                f"如果这不是你本人的操作，请忽略本邮件。")
+        try:
+            send_mail(email, "TiuTiu 登录验证码", body)
+        except Exception as e:
+            return 502, "MAIL_FAILED", f"邮件发送失败：{e}"
+
+        return 200, "OK", {"sent": True, "expires_in": CODE_TTL,
+                           "resend_in": CODE_RESEND}
+
+    def email_login(self, d):
+        email = (d.get("email") or "").strip().lower()[:120]
+        code = (d.get("code") or "").strip()
+        if not EMAIL_RE.match(email):
+            return 400, "BAD_EMAIL", "邮箱格式不正确"
+        if not re.fullmatch(r"\d{6}", code):
+            return 400, "BAD_CODE", "验证码为 6 位数字"
+
+        row = self.c.execute(
+            "SELECT * FROM email_codes WHERE email=? AND used=0 ORDER BY id DESC LIMIT 1",
+            (email,)).fetchone()
+        if not row:
+            return 400, "NO_CODE", "请先获取验证码"
+        if row["expires_at"] < now():
+            return 400, "CODE_EXPIRED", "验证码已过期，请重新获取"
+        if not hmac.compare_digest(row["code"], code):
+            return 400, "CODE_WRONG", "验证码不正确"
+
+        self.c.execute("UPDATE email_codes SET used=1 WHERE id=?", (row["id"],))
+        self.c.commit()
+
+        u = self.c.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        if not u:
+            # 自动注册
+            local = email.split("@")[0]
+            nickname = re.sub(r"[^0-9A-Za-z_\u4e00-\u9fa5]", "", local)[:15] or "用户"
+            base_user = re.sub(r"[^0-9A-Za-z_]", "", local)[:24] or "user"
+            uname = base_user
+            n = 0
+            while self.c.execute("SELECT 1 FROM users WHERE username=?", (uname,)).fetchone():
+                n += 1
+                uname = f"{base_user}{n}"
+                if n > 999:
+                    uname = "u" + secrets.token_hex(4)
+                    break
+            salt = secrets.token_hex(16)
+            self.c.execute(
+                "INSERT INTO users(username,nickname,email,salt,pwd,created_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (uname, nickname, email, salt, hash_pwd(secrets.token_hex(16), salt), now()))
+            self.c.commit()
+            u = self.c.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+
+        self.c.execute("UPDATE users SET last_seen=? WHERE id=?", (now(), u["id"]))
+        self.c.commit()
+        return 200, "OK", {"token": self._token(u["id"]), "user": self._user(u["id"]),
+                           "registered": bool(not u["created_at"] is None)}
 
     # ---------- 资料 ----------
     def me(self, uid):
@@ -261,8 +723,21 @@ class Api:
             if not nick:
                 return 400, "BAD_NICKNAME", "昵称不能为空"
             self.c.execute("UPDATE users SET nickname=? WHERE id=?", (nick, uid))
+        gender = (d.get("gender") or "").strip()
+        if gender in ("male", "female", "secret"):
+            self.c.execute("UPDATE users SET gender=? WHERE id=?", (gender, uid))
+
         if avatar is not None:
+            avatar = avatar.strip()[:200]
+            if avatar and not (
+                avatar.startswith("/api/files/")
+                or avatar.startswith("http://")
+                or avatar.startswith("https://")
+            ):
+                return 400, "BAD_AVATAR", "头像地址不合法"
             self.c.execute("UPDATE users SET avatar=? WHERE id=?", (avatar, uid))
+        if d.get("profile_done"):
+            self.c.execute("UPDATE users SET profile_done=1 WHERE id=?", (uid,))
         self.c.commit()
         return 200, "OK", self._user(uid)
 
@@ -386,6 +861,8 @@ class Api:
             "title": title,
             "owner_id": c["owner_id"],
             "updated_at": c["updated_at"],
+            "notice": (c["notice"] or "") if "notice" in c.keys() else "",
+            "notice_at": int(c["notice_at"] or 0) if "notice_at" in c.keys() else 0,
             "members": [row_user(m) for m in members],
             "last": row_msg(last) if last else None,
         }
@@ -486,6 +963,11 @@ class Api:
     def send(self, uid, cid, d):
         if not self._is_member(cid, uid):
             return 403, "NOT_MEMBER", "不在该会话中"
+        mrow = self.c.execute("SELECT muted, banned FROM users WHERE id=?", (uid,)).fetchone()
+        if mrow and int(mrow["banned"] or 0):
+            return 403, "ACCOUNT_BANNED", "账号已被封禁，无法发送消息"
+        if mrow and int(mrow["muted"] or 0):
+            return 403, "MUTED", "你已被禁言，暂时不能发送消息"
         mtype = (d.get("type") or "text").strip()
         if mtype not in MSG_TYPES:
             return 400, "BAD_TYPE", "不支持的消息类型"
@@ -503,6 +985,10 @@ class Api:
             (cid, uid, mtype, content, file_id, t))
         self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
         self.c.commit()
+        try:
+            self._maybe_bot_reply(uid, cid, content if mtype == "text" else "[非文本消息]")
+        except Exception:
+            pass
         r = self.c.execute("SELECT * FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
         return 200, "OK", row_msg(r)
 
@@ -521,6 +1007,581 @@ class Api:
             "cursor": rows[-1]["id"] if rows else cursor,
             "pending_requests": reqs,
         }
+
+
+
+    # ---------- 服务号 ----------
+    def _service_id(self):
+        return ensure_service_account()
+
+    def _service_chat(self, uid):
+        """确保与用户的服务会话存在，返回 chat_id"""
+        sid = self._service_id()
+        row = self.c.execute("""
+            SELECT c.id FROM chats c
+            JOIN chat_members a ON a.chat_id=c.id AND a.user_id=?
+            JOIN chat_members b ON b.chat_id=c.id AND b.user_id=?
+            WHERE c.type='private' LIMIT 1
+        """, (uid, sid)).fetchone()
+        if row:
+            return row["id"]
+        t = now()
+        cur = self.c.execute(
+            "INSERT INTO chats(type,title,owner_id,created_at,updated_at) "
+            "VALUES('private','',?,?,?)", (sid, t, t))
+        cid = cur.lastrowid
+        tjoin = now()
+        self.c.execute("INSERT INTO chat_members(chat_id,user_id,joined_at) VALUES(?,?,?)",
+                       (cid, sid, tjoin))
+        self.c.execute("INSERT INTO chat_members(chat_id,user_id,joined_at) VALUES(?,?,?)",
+                       (cid, uid, tjoin))
+        self.c.commit()
+        return cid
+
+    def _service_send(self, uid, text):
+        """服务号给用户发一条消息"""
+        sid = self._service_id()
+        cid = self._service_chat(uid)
+        t = now()
+        self.c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)", (cid, sid, "text", text, "", t))
+        self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        self.c.commit()
+        return cid
+
+    def _maybe_bot_reply(self, uid, cid, text):
+        """用户给服务号发消息时自动回复"""
+        sid = self._service_id()
+        row = self.c.execute("""
+            SELECT 1 FROM chat_members WHERE chat_id=? AND user_id=?
+        """, (cid, sid)).fetchone()
+        if not row:
+            return
+        reply = bot_reply(text)
+        t = now()
+        self.c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)", (cid, sid, "text", reply, "", t))
+        self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        self.c.commit()
+
+    # ---------- 撤回 ----------
+    def _is_admin(self, uid):
+        r = self.c.execute("SELECT role FROM users WHERE id=?", (uid,)).fetchone()
+        return bool(r) and (r["role"] or "") == "admin"
+
+    def recall(self, uid, mid, d):
+        r = self.c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "消息不存在"
+        if not self._is_member(r["chat_id"], uid):
+            return 403, "NOT_MEMBER", "不在该会话中"
+        admin = self._is_admin(uid)
+        if r["sender_id"] != uid and not admin:
+            return 403, "FORBIDDEN", "只能撤回自己的消息"
+        if int(r["recalled"] or 0):
+            return 400, "ALREADY", "消息已撤回"
+        if not admin and now() - r["created_at"] > RECALL_WINDOW:
+            return 403, "TOO_LATE", f"超过 {RECALL_WINDOW // 60} 分钟不能撤回"
+
+        reason = (d.get("reason") or "").strip()[:80]
+        self.c.execute(
+            "UPDATE messages SET recalled=1, recall_reason=?, recalled_by=? WHERE id=?",
+            (reason, uid, mid))
+        self.c.commit()
+        return 200, "OK", {"id": mid, "recalled": 1, "reason": reason}
+
+    # ---------- 收藏 ----------
+    def favorite_add(self, uid, d):
+        mid = int(d.get("message_id") or 0)
+        r = self.c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "消息不存在"
+        if not self._is_member(r["chat_id"], uid):
+            return 403, "NOT_MEMBER", "不在该会话中"
+        dup = self.c.execute(
+            "SELECT id FROM favorites WHERE user_id=? AND msg_id=?", (uid, mid)).fetchone()
+        if dup:
+            return 200, "OK", {"id": dup["id"], "dup": True}
+        cur = self.c.execute(
+            "INSERT INTO favorites(user_id,msg_id,chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (uid, mid, r["chat_id"], r["sender_id"], r["type"],
+             r["content"], r["file_id"] or "", now()))
+        self.c.commit()
+        return 200, "OK", {"id": cur.lastrowid}
+
+    def favorite_list(self, uid):
+        rows = self.c.execute(
+            "SELECT * FROM favorites WHERE user_id=? ORDER BY id DESC LIMIT 300", (uid,)).fetchall()
+        out = []
+        for r in rows:
+            out.append({
+                "id": r["id"], "msg_id": r["msg_id"], "chat_id": r["chat_id"],
+                "sender_id": r["sender_id"], "type": r["type"],
+                "content": r["content"], "file_id": r["file_id"] or "",
+                "created_at": r["created_at"],
+            })
+        return 200, "OK", out
+
+    def favorite_delete(self, uid, fid):
+        self.c.execute("DELETE FROM favorites WHERE id=? AND user_id=?", (fid, uid))
+        self.c.commit()
+        return 200, "OK", {}
+
+
+    # ---------- 举报 ----------
+    def report(self, uid, d):
+        mid = int(d.get("message_id") or 0)
+        r = self.c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "消息不存在"
+        if not self._is_member(r["chat_id"], uid):
+            return 403, "NOT_MEMBER", "不在该会话中"
+        reason = (d.get("reason") or "违规内容").strip()[:80]
+        dup = self.c.execute(
+            "SELECT id FROM reports WHERE msg_id=? AND reporter_id=? AND status='pending'",
+            (mid, uid)).fetchone()
+        if dup:
+            return 200, "OK", {"id": dup["id"], "dup": True}
+        cur = self.c.execute(
+            "INSERT INTO reports(msg_id,chat_id,reporter_id,reason,status,created_at) "
+            "VALUES(?,?,?,?, 'pending', ?)",
+            (mid, r["chat_id"], uid, reason, now()))
+        self.c.commit()
+        return 200, "OK", {"id": cur.lastrowid}
+
+    def admin_reports(self, uid):
+        if not self._is_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        rows = self.c.execute(
+            "SELECT * FROM reports WHERE status='pending' ORDER BY id DESC LIMIT 200").fetchall()
+        out = []
+        for r in rows:
+            m = self.c.execute("SELECT * FROM messages WHERE id=?", (r["msg_id"],)).fetchone()
+            reporter = self.c.execute("SELECT nickname, username FROM users WHERE id=?",
+                                      (r["reporter_id"],)).fetchone()
+            out.append({
+                "id": r["id"], "msg_id": r["msg_id"], "chat_id": r["chat_id"],
+                "reason": r["reason"], "created_at": r["created_at"],
+                "reporter": (reporter["nickname"] if reporter else "?"),
+                "sender_id": m["sender_id"] if m else 0,
+                "type": m["type"] if m else "",
+                "content": (m["content"] or "") if m else "",
+                "recalled": int(m["recalled"] or 0) if m else 0,
+            })
+        return 200, "OK", out
+
+    def admin_resolve_report(self, uid, rid, d):
+        if not self._is_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        r = self.c.execute("SELECT * FROM reports WHERE id=?", (rid,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "举报不存在"
+        action = (d.get("action") or "ignore").strip()
+        if action == "recall":
+            reason = (d.get("reason") or "该消息审核不通过，已被管理员撤回").strip()[:80]
+            self.c.execute(
+                "UPDATE messages SET recalled=1, recall_reason=?, recalled_by=? WHERE id=?",
+                (reason, uid, r["msg_id"]))
+        self.c.execute("UPDATE reports SET status=? WHERE id=?", (action, rid))
+        self.c.commit()
+        return 200, "OK", {"id": rid, "action": action}
+
+
+
+    # ---------- 服务号管理 ----------
+    def admin_service_chats(self, uid):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        sid = self._service_id()
+        rows = self.c.execute("""
+            SELECT c.* FROM chats c
+            JOIN chat_members cm ON cm.chat_id = c.id AND cm.user_id = ?
+            WHERE c.type='private'
+            ORDER BY c.updated_at DESC LIMIT 200
+        """, (sid,)).fetchall()
+
+        out = []
+        for r in rows:
+            other = self.c.execute("""
+                SELECT u.* FROM chat_members cm JOIN users u ON u.id = cm.user_id
+                WHERE cm.chat_id=? AND u.id<>? LIMIT 1
+            """, (r["id"], sid)).fetchone()
+            last = self.c.execute(
+                "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 1",
+                (r["id"],)).fetchone()
+            cnt = self.c.execute(
+                "SELECT COUNT(*) c FROM messages WHERE chat_id=?", (r["id"],)).fetchone()["c"]
+            out.append({
+                "chat_id": r["id"],
+                "user": row_user(other) if other else None,
+                "message_count": cnt,
+                "last": row_msg(last) if last else None,
+            })
+        return 200, "OK", out
+
+    def admin_service_reply(self, uid, d):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        cid = int(d.get("chat_id") or 0)
+        text = (d.get("text") or "").strip()[:MAX_TEXT]
+        if not cid or not text:
+            return 400, "EMPTY", "内容不能为空"
+        sid = self._service_id()
+        if not self.c.execute("SELECT 1 FROM chat_members WHERE chat_id=? AND user_id=?",
+                              (cid, sid)).fetchone():
+            return 403, "NOT_SERVICE", "不是服务号会话"
+        t = now()
+        cur = self.c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)", (cid, sid, "text", text, "", t))
+        self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        self.c.commit()
+        r = self.c.execute("SELECT * FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
+        return 200, "OK", row_msg(r)
+
+    def admin_broadcast(self, uid, d):
+        """以服务号身份给所有人发一条公告"""
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        text = (d.get("text") or "").strip()[:MAX_TEXT]
+        if not text:
+            return 400, "EMPTY", "内容不能为空"
+        sid = self._service_id()
+        users = self.c.execute(
+            "SELECT id FROM users WHERE id<>? AND role<>'service'", (sid,)).fetchall()
+        n = 0
+        for u in users:
+            cid = self._service_chat(u["id"])
+            t = now()
+            self.c.execute(
+                "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+                "VALUES(?,?,?,?,?,?)", (cid, sid, "text", text, "", t))
+            self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+            n += 1
+        self.c.commit()
+        return 200, "OK", {"sent": n}
+
+    def admin_chats(self, uid, q):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        ctype = (q.get("type", [""])[0] or "").strip()
+        limit = min(int(q.get("limit", ["200"])[0] or 200), 500)
+
+        if ctype in ("private", "group"):
+            rows = self.c.execute(
+                "SELECT * FROM chats WHERE type=? ORDER BY updated_at DESC LIMIT ?",
+                (ctype, limit)).fetchall()
+        else:
+            rows = self.c.execute(
+                "SELECT * FROM chats ORDER BY updated_at DESC LIMIT ?", (limit,)).fetchall()
+
+        out = []
+        for r in rows:
+            members = self.c.execute("""
+                SELECT u.id, u.nickname, u.username, u.avatar, u.role, u.number
+                FROM chat_members cm JOIN users u ON u.id = cm.user_id
+                WHERE cm.chat_id=?
+            """, (r["id"],)).fetchall()
+            names = [m["nickname"] or m["username"] for m in members]
+            title = r["title"] or ("、".join(names[:3]) if names else "会话 " + str(r["id"]))
+            cnt = self.c.execute(
+                "SELECT COUNT(*) c FROM messages WHERE chat_id=?", (r["id"],)).fetchone()["c"]
+            last = self.c.execute(
+                "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 1",
+                (r["id"],)).fetchone()
+            out.append({
+                "id": r["id"], "type": r["type"], "title": title,
+                "owner_id": r["owner_id"], "updated_at": r["updated_at"],
+                "members": [row_user(m) for m in members],
+                "member_count": len(members),
+                "message_count": cnt,
+                "last": row_msg(last) if last else None,
+            })
+        return 200, "OK", out
+
+    def admin_user_chats(self, uid, target):
+        if not self._is_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        rows = self.c.execute("""
+            SELECT c.* FROM chats c
+            JOIN chat_members cm ON cm.chat_id=c.id AND cm.user_id=?
+            ORDER BY c.updated_at DESC LIMIT 100
+        """, (target,)).fetchall()
+        out = []
+        for r in rows:
+            last = self.c.execute(
+                "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 1",
+                (r["id"],)).fetchone()
+            out.append({
+                "id": r["id"], "type": r["type"], "title": r["title"],
+                "updated_at": r["updated_at"],
+                "last": row_msg(last) if last else None,
+            })
+        return 200, "OK", out
+
+    # ---------- 管理员 ----------
+    def _need_admin(self, uid):
+        return self._is_admin(uid)
+
+    def admin_overview(self, uid):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        c = self.c
+        users = c.execute("SELECT COUNT(*) c FROM users").fetchone()["c"]
+        banned = c.execute("SELECT COUNT(*) c FROM users WHERE banned=1").fetchone()["c"]
+        msgs = c.execute("SELECT COUNT(*) c FROM messages").fetchone()["c"]
+        recalled = c.execute("SELECT COUNT(*) c FROM messages WHERE recalled=1").fetchone()["c"]
+        chats = c.execute("SELECT COUNT(*) c FROM chats").fetchone()["c"]
+        return 200, "OK", {"users": users, "banned": banned, "messages": msgs,
+                           "recalled": recalled, "chats": chats}
+
+    def admin_users(self, uid, q):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        kw = (q.get("q", [""])[0] or "").strip()
+        sort = (q.get("sort", ["number_asc"])[0] or "number_asc").strip()
+
+        order = {
+            "number_asc": "CASE WHEN number LIKE 'S%' THEN 0 ELSE 1 END ASC, "
+                          "CASE WHEN number LIKE 'S%' THEN CAST(SUBSTR(number,2) AS INTEGER) "
+                          "ELSE CAST(number AS INTEGER) END ASC",
+            "number_desc": "CASE WHEN number LIKE 'S%' THEN 0 ELSE 1 END ASC, "
+                           "CASE WHEN number LIKE 'S%' THEN CAST(SUBSTR(number,2) AS INTEGER) "
+                           "ELSE CAST(number AS INTEGER) END DESC",
+            "name_asc": "nickname COLLATE NOCASE ASC",
+            "name_desc": "nickname COLLATE NOCASE DESC",
+            "id_asc": "id ASC",
+            "id_desc": "id DESC",
+            "recent": "last_seen DESC",
+        }.get(sort, "CAST(number AS INTEGER) ASC")
+
+        if kw:
+            rows = self.c.execute(
+                "SELECT * FROM users WHERE username LIKE ? OR nickname LIKE ? "
+                "OR number LIKE ? ORDER BY " + order + " LIMIT 300",
+                (f"%{kw}%", f"%{kw}%", f"%{kw}%")).fetchall()
+        else:
+            rows = self.c.execute(
+                "SELECT * FROM users ORDER BY " + order + " LIMIT 300").fetchall()
+        return 200, "OK", [row_user(r) for r in rows]
+
+    def admin_create_user(self, uid, d):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        username = (d.get("username") or "").strip()
+        password = (d.get("password") or "").strip()
+        nickname = (d.get("nickname") or "").strip()[:15] or username[:15]
+        if not re.fullmatch(r"[A-Za-z0-9_]{4,12}", username):
+            return 400, "BAD_USERNAME", "用户名 4-12 位字母数字下划线"
+        if len(password) < 6:
+            return 400, "BAD_PASSWORD", "密码至少 6 位"
+        if self.c.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+            return 400, "USERNAME_TAKEN", "用户名已存在"
+        salt = secrets.token_hex(16)
+        cur = self.c.execute(
+            "INSERT INTO users(username,nickname,salt,pwd,role,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (username, nickname, salt, hash_pwd(password, salt), "user", now()))
+        self.c.commit()
+        new_id = cur.lastrowid
+        try:
+            assign_number(self.c, new_id)
+        except Exception:
+            pass
+        try:
+            join_official_group(new_id)
+        except Exception:
+            pass
+        try:
+            self._service_chat(new_id)
+            self._service_send(new_id,
+                "账号已开通 🎉\n\n"
+                "用户名：" + username + "\n"
+                "管理员已为你创建账号，现在可以在 TiuTiu 客户端登录。\n"
+                "回复「帮助」查看使用说明。")
+        except Exception:
+            pass
+        return 200, "OK", self._user(new_id)
+
+    def admin_ban(self, uid, target, d):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        if target == uid:
+            return 400, "SELF", "不能封禁自己"
+        r = self.c.execute("SELECT * FROM users WHERE id=?", (target,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "用户不存在"
+        if (r["role"] or "") == "admin":
+            return 403, "ADMIN", "不能封禁管理员"
+
+        mode = (d.get("mode") or "").strip()
+        if mode == "mute":
+            self.c.execute("UPDATE users SET muted=1 WHERE id=?", (target,))
+            self.c.commit()
+            return 200, "OK", self._user(target)
+        if mode == "unmute":
+            self.c.execute("UPDATE users SET muted=0 WHERE id=?", (target,))
+            self.c.commit()
+            return 200, "OK", self._user(target)
+
+        banned = 1 if d.get("banned", True) else 0
+        reason = (d.get("reason") or "").strip()[:120]
+        days = int(d.get("days") or 0)
+        until = (now() + days * 86400) if (banned and days > 0) else 0
+
+        self.c.execute(
+            "UPDATE users SET banned=?, ban_reason=?, ban_until=? WHERE id=?",
+            (banned, reason, until, target))
+        if banned:
+            # 立刻踢下线
+            self.c.execute("DELETE FROM tokens WHERE user_id=?", (target,))
+        self.c.commit()
+        return 200, "OK", self._user(target)
+
+    def admin_recall(self, uid, mid, d):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        r = self.c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "消息不存在"
+        reason = (d.get("reason") or "审核不通过").strip()[:80]
+        self.c.execute(
+            "UPDATE messages SET recalled=1, recall_reason=?, recalled_by=? WHERE id=?",
+            (reason, uid, mid))
+        self.c.commit()
+        return 200, "OK", {"id": mid, "recalled": 1, "reason": reason}
+
+    def admin_chat_messages(self, uid, cid, q):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        limit = min(int(q.get("limit", ["100"])[0] or 100), 300)
+        rows = self.c.execute(
+            "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT ?",
+            (cid, limit)).fetchall()
+        names = {}
+        for m in self.c.execute(
+                "SELECT id, nickname FROM users").fetchall():
+            names[m["id"]] = m["nickname"]
+        out = []
+        for r in reversed(rows):
+            d = row_msg(r)
+            d["sender_nick"] = names.get(r["sender_id"], "用户" + str(r["sender_id"]))
+            out.append(d)
+        return 200, "OK", out
+
+
+    # ---------- 群公告 / 成员 ----------
+    def set_notice(self, uid, cid, d):
+        chat = self.c.execute("SELECT * FROM chats WHERE id=?", (cid,)).fetchone()
+        if not chat:
+            return 404, "NOT_FOUND", "会话不存在"
+        if not self._is_member(cid, uid):
+            return 403, "NOT_MEMBER", "不在该会话中"
+        admin = self._is_admin(uid)
+        if not admin and chat["owner_id"] != uid:
+            return 403, "FORBIDDEN", "只有群主可以设置公告"
+        text = (d.get("notice") or "").strip()[:500]
+        self.c.execute("UPDATE chats SET notice=?, notice_at=? WHERE id=?",
+                       (text, now(), cid))
+        self.c.commit()
+        if text:
+            t = now()
+            self.c.execute(
+                "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (cid, uid, "system", "群公告已更新：" + text[:60], "", t))
+            self.c.commit()
+        return 200, "OK", {"notice": text}
+
+    def kick_member(self, uid, cid, target, d):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        if target == uid:
+            return 400, "SELF", "不能移除自己"
+        row = self.c.execute(
+            "SELECT 1 FROM chat_members WHERE chat_id=? AND user_id=?", (cid, target)).fetchone()
+        if not row:
+            return 404, "NOT_FOUND", "该用户不在会话中"
+        u = self.c.execute("SELECT nickname FROM users WHERE id=?", (target,)).fetchone()
+        nick = u["nickname"] if u else "成员"
+        self.c.execute("DELETE FROM chat_members WHERE chat_id=? AND user_id=?", (cid, target))
+        t = now()
+        self.c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (cid, uid, "system", f"{nick} 被管理员移出了群聊", "", t))
+        self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        self.c.commit()
+        return 200, "OK", {"removed": target}
+
+
+    # ---------- 群主转让 / 退群 ----------
+    def transfer_owner(self, uid, cid, d):
+        chat = self.c.execute("SELECT * FROM chats WHERE id=?", (cid,)).fetchone()
+        if not chat:
+            return 404, "NOT_FOUND", "会话不存在"
+        if chat["type"] != "group":
+            return 400, "NOT_GROUP", "只有群聊可以转让"
+        if not self._is_admin(uid) and chat["owner_id"] != uid:
+            return 403, "FORBIDDEN", "只有群主可以转让"
+        target = int(d.get("user_id") or 0)
+        if not self._is_member(cid, target):
+            return 400, "NOT_MEMBER", "对方不在群里"
+        self.c.execute("UPDATE chats SET owner_id=? WHERE id=?", (target, cid))
+        u = self.c.execute("SELECT nickname FROM users WHERE id=?", (target,)).fetchone()
+        nick = u["nickname"] if u else "成员"
+        t = now()
+        self.c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (cid, uid, "system", f"{nick} 成为新群主", "", t))
+        self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        self.c.commit()
+        return 200, "OK", {"owner_id": target}
+
+    def leave_chat(self, uid, cid):
+        chat = self.c.execute("SELECT * FROM chats WHERE id=?", (cid,)).fetchone()
+        if not chat:
+            return 404, "NOT_FOUND", "会话不存在"
+        if not self._is_member(cid, uid):
+            return 403, "NOT_MEMBER", "不在该会话中"
+        if chat["type"] == "private":
+            return 400, "PRIVATE", "单聊不能退出"
+
+        u = self.c.execute("SELECT nickname FROM users WHERE id=?", (uid,)).fetchone()
+        nick = u["nickname"] if u else "成员"
+        self.c.execute("DELETE FROM chat_members WHERE chat_id=? AND user_id=?", (cid, uid))
+
+        others = self.c.execute(
+            "SELECT user_id FROM chat_members WHERE chat_id=? ORDER BY joined_at ASC",
+            (cid,)).fetchall()
+        t = now()
+        if not others:
+            self.c.execute("DELETE FROM messages WHERE chat_id=?", (cid,))
+            self.c.execute("DELETE FROM chats WHERE id=?", (cid,))
+            self.c.commit()
+            return 200, "OK", {"left": True, "deleted": True}
+
+        if chat["owner_id"] == uid:
+            new_owner = others[0]["user_id"]
+            self.c.execute("UPDATE chats SET owner_id=? WHERE id=?", (new_owner, cid))
+            nu = self.c.execute("SELECT nickname FROM users WHERE id=?", (new_owner,)).fetchone()
+            self.c.execute(
+                "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (cid, new_owner, "system",
+                 f"{(nu['nickname'] if nu else '成员')} 成为新群主", "", t))
+
+        self.c.execute(
+            "INSERT INTO messages(chat_id,sender_id,type,content,file_id,created_at) "
+            "VALUES(?,?,?,?,?,?)",
+            (cid, uid, "system", f"{nick} 退出了群聊", "", t))
+        self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
+        self.c.commit()
+        return 200, "OK", {"left": True}
 
     # ---------- 文件 ----------
     def upload(self, uid, q, raw):
@@ -618,6 +1679,21 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return r["user_id"]
 
+    def _banned(self, uid):
+        """返回 (是否封禁, 提示)"""
+        c = conn()
+        r = c.execute("SELECT banned, ban_reason, ban_until FROM users WHERE id=?",
+                      (uid,)).fetchone()
+        c.close()
+        if not r or not int(r["banned"] or 0):
+            return False, ""
+        reason = r["ban_reason"] or "违反社区规范"
+        until = int(r["ban_until"] or 0)
+        tip = f"账号已被封禁：{reason}"
+        if until:
+            tip += f"（解封时间 {time.strftime('%Y-%m-%d %H:%M', time.localtime(until))}）"
+        return True, tip
+
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -646,8 +1722,30 @@ class Handler(BaseHTTPRequestHandler):
         if not uid:
             return self.err(401, "UNAUTHORIZED", "请先登录")
 
+        banned, tip = self._banned(uid)
+        if banned:
+            return self.err(403, "ACCOUNT_BANNED", tip)
+
         api = Api(self)
         try:
+            if p == "/api/favorites":
+                return self._ret(api.favorite_list(uid))
+            if p == "/api/admin/service/chats":
+                return self._ret(api.admin_service_chats(uid))
+            if p == "/api/admin/chats":
+                return self._ret(api.admin_chats(uid, q))
+            if p == "/api/admin/reports":
+                return self._ret(api.admin_reports(uid))
+            m = re.fullmatch(r"/api/admin/users/(\d+)/chats", p)
+            if m:
+                return self._ret(api.admin_user_chats(uid, int(m.group(1))))
+            if p == "/api/admin/overview":
+                return self._ret(api.admin_overview(uid))
+            if p == "/api/admin/users":
+                return self._ret(api.admin_users(uid, q))
+            m = re.fullmatch(r"/api/admin/chats/(\d+)/messages", p)
+            if m:
+                return self._ret(api.admin_chat_messages(uid, int(m.group(1)), q))
             if p == "/api/me":
                 return self._ret(api.me(uid))
             if p == "/api/users/search":
@@ -676,6 +1774,20 @@ class Handler(BaseHTTPRequestHandler):
         p = u.path
         q = parse_qs(u.query)
 
+        if p == "/api/auth/email/request" or p == "/api/auth/email/login":
+            if not self._rate_ok(RATE_LIMIT_LOGIN * 2):
+                return self.err(429, "TOO_MANY", "操作太频繁，请稍后再试")
+            d = self._body_json()
+            if d is None:
+                return self.err(400, "BAD_JSON", "请求体不是合法 JSON")
+            api = Api(self)
+            try:
+                if p.endswith("request"):
+                    return self._ret(api.email_request(d))
+                return self._ret(api.email_login(d))
+            finally:
+                api.c.close()
+
         if p == "/api/auth/register" or p == "/api/auth/login":
             limit = RATE_LIMIT_REGISTER if p.endswith("register") else RATE_LIMIT_LOGIN
             if not self._rate_ok(limit):
@@ -694,6 +1806,10 @@ class Handler(BaseHTTPRequestHandler):
         uid = self._auth()
         if not uid:
             return self.err(401, "UNAUTHORIZED", "请先登录")
+
+        banned, tip = self._banned(uid)
+        if banned:
+            return self.err(403, "ACCOUNT_BANNED", tip)
 
         if p == "/api/upload":
             raw = self._raw_body()
@@ -718,6 +1834,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.ok({})
             if p == "/api/me":
                 return self._ret(api.update_me(uid, d))
+            if p == "/api/admin/service/reply":
+                return self._ret(api.admin_service_reply(uid, d))
+            if p == "/api/admin/broadcast":
+                return self._ret(api.admin_broadcast(uid, d))
+            if p == "/api/reports":
+                return self._ret(api.report(uid, d))
+            m = re.fullmatch(r"/api/admin/reports/(\d+)/resolve", p)
+            if m:
+                return self._ret(api.admin_resolve_report(uid, int(m.group(1)), d))
+            if p == "/api/favorites":
+                return self._ret(api.favorite_add(uid, d))
+            m = re.fullmatch(r"/api/messages/(\d+)/recall", p)
+            if m:
+                return self._ret(api.recall(uid, int(m.group(1)), d))
+            if p == "/api/admin/users":
+                return self._ret(api.admin_create_user(uid, d))
+            m = re.fullmatch(r"/api/admin/users/(\d+)/ban", p)
+            if m:
+                return self._ret(api.admin_ban(uid, int(m.group(1)), d))
+            m = re.fullmatch(r"/api/admin/messages/(\d+)/recall", p)
+            if m:
+                return self._ret(api.admin_recall(uid, int(m.group(1)), d))
             if p == "/api/friends/request":
                 return self._ret(api.friend_request(uid, d))
             if p == "/api/friends/respond":
@@ -732,6 +1870,18 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/chats/(\d+)/members", p)
             if m:
                 return self._ret(api.add_members(uid, int(m.group(1)), d))
+            m = re.fullmatch(r"/api/chats/(\d+)/notice", p)
+            if m:
+                return self._ret(api.set_notice(uid, int(m.group(1)), d))
+            m = re.fullmatch(r"/api/chats/(\d+)/owner", p)
+            if m:
+                return self._ret(api.transfer_owner(uid, int(m.group(1)), d))
+            m = re.fullmatch(r"/api/chats/(\d+)/leave", p)
+            if m:
+                return self._ret(api.leave_chat(uid, int(m.group(1))))
+            m = re.fullmatch(r"/api/chats/(\d+)/members/(\d+)/remove", p)
+            if m:
+                return self._ret(api.kick_member(uid, int(m.group(1)), int(m.group(2)), d))
             return self.err(404, "NOT_FOUND", "接口不存在")
         finally:
             api.c.close()
@@ -743,6 +1893,17 @@ class Handler(BaseHTTPRequestHandler):
         uid = self._auth()
         if not uid:
             return self.err(401, "UNAUTHORIZED", "请先登录")
+        banned, tip = self._banned(uid)
+        if banned:
+            return self.err(403, "ACCOUNT_BANNED", tip)
+
+        m = re.fullmatch(r"/api/favorites/(\d+)", p)
+        if m:
+            api = Api(self)
+            try:
+                return self._ret(api.favorite_delete(uid, int(m.group(1))))
+            finally:
+                api.c.close()
         m = re.fullmatch(r"/api/friends/(\d+)", p)
         if m:
             api = Api(self)

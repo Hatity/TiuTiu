@@ -3,273 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TiuTiu 官方下载 — Natity</title>
-<meta name="description" content="TiuTiu 官方下载页。轻量级即时通讯客户端，支持单聊、群聊、好友、图片、表情包与文件传输。Android 7.0 及以上。">
+<title>TiuTiu — 官方下载</title>
+<meta name="description" content="TiuTiu 官方下载站。轻量级即时通讯，支持单聊、群聊、好友、图片、表情包与文件传输，Android 7.0 及以上。">
 <link rel="canonical" href="https://tt.natity.org/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Natity">
-<meta property="og:title" content="TiuTiu 官方下载">
+<meta property="og:site_name" content="TiuTiu">
+<meta property="og:title" content="TiuTiu — 官方下载">
 <meta property="og:description" content="轻量级即时通讯客户端，Android 7.0 及以上。">
 <meta property="og:url" content="https://tt.natity.org/">
-<meta property="og:image" content="https://tt.natity.org/assets/02-chat-phone.png">
-<meta name="theme-color" content="#0b0d10">
-<link rel="stylesheet" href="assets/base.css">
-<link rel="stylesheet" href="assets/dl.css">
+<meta name="theme-color" content="#5b7cfa">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/dl.css?v=5">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="container header-inner">
+<header class="topnav">
+  <div class="topnav-in">
     <a class="brand" href="/">
       <span class="brand-mark">T</span>
-      <span class="brand-text">TiuTiu<em>官方下载站</em></span>
+      <span class="brand-name">TiuTiu</span>
     </a>
-    <nav class="site-nav" aria-label="主导航">
-      <a href="#download">下载</a>
-      <a href="#requirements">系统要求</a>
-      <a href="#screens">界面</a>
+    <nav class="topnav-links">
+      <a href="#download">首页</a>
+      <a href="#download">产品下载</a>
       <a href="#features">功能</a>
-      <a href="#changelog">更新日志</a>
-      <a href="#support">支持</a>
+      <a href="#screens">界面</a>
+      <a href="#faq">帮助</a>
     </nav>
   </div>
 </header>
 
 <main>
 
-<!-- 首屏 -->
-<section class="hero">
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow">Official Release · 官方发布</p>
-      <h1>TiuTiu</h1>
-      <p class="hero-sub">轻量级即时通讯客户端。单聊、群聊、好友、图片、表情包与文件传输，<br>安装包体积 81 KB，不依赖 Google 服务。</p>
+<!-- 首屏：整屏渐变 -->
+<section class="hero" id="download">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <h1 class="hero-title">TiuTiu <span>轻松做自己</span></h1>
+    <p class="hero-sub">轻量级即时通讯 · 单聊、群聊、图片、表情包、文件</p>
 
-      <div class="hero-actions">
-        <a class="button button-primary" href="download/TiuTiu.apk" download>
-          下载 Android 版
-        </a>
-        <a class="button" href="#requirements">查看系统要求</a>
+    <a class="dl-pill" href="download/TiuTiu.apk" download>
+      <span class="dl-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none"
+             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 7v9"></path><path d="M8 12.5l4 4 4-4"></path>
+        </svg>
+      </span>
+      Android 版下载
+    </a>
+
+    <p class="hero-ver">v<span class="js-ver">1.0.0</span> <span class="js-built">2026-12-08</span></p>
+    <p class="hero-more">
+      安装包 <span class="js-size">90.4 KB</span> · Android 7.0 及以上
+    </p>
+
+    <ul class="platforms">
+      <li class="active"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.7-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.44.32-4.88.92L5.26 5.9a.4.4 0 1 0-.7.4l1.84 3.18C3.4 11.05 1.5 13.98 1.5 17.3h21c0-3.32-1.9-6.25-4.9-7.82zM7 14.4a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span>Android</span></li>
+      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>iOS</span></li>
+      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 5.6l7.7-1.06v7.3H3V5.6zm0 12.8l7.7 1.06v-7.2H3v6.14zm8.6 1.2L21 21V12.6h-9.4v7.02zm0-15.2v7.04H21V3l-9.4 1.4z"/></svg><span>Windows</span></li>
+      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>macOS</span></li>
+      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-1.9 0-3 1.6-3 3.6 0 1.2-.3 2-.9 2.9C7 10 6 11.6 6 13.4c0 .8.2 1.5.6 2.2-.6.5-1 1.2-1 2 0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6 0-.8-.4-1.5-1-2 .4-.7.6-1.4.6-2.2 0-1.8-1-3.4-2.1-4.9-.6-.9-.9-1.7-.9-2.9C15 3.6 13.9 2 12 2zm-1.6 4.2c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7zm3.2 0c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7z"/></svg><span>Linux</span></li>
+    </ul>
+
+    <footer class="hero-foot">
+      <div class="hero-foot-links">
+        <a href="#faq">常见问题</a><i>|</i>
+        <a href="https://github.com/OrgMialow" rel="noopener" target="_blank">反馈问题</a>
       </div>
-
-      <dl class="spec-row">
-        <div><dt>版本</dt><dd>1.0.0</dd></div>
-        <div><dt>大小</dt><dd class="js-size">81.6 KB</dd></div>
-        <div><dt>发布</dt><dd class="js-built">2026-12-08</dd></div>
-        <div><dt>平台</dt><dd>Android 7.0+</dd></div>
-      </dl>
-    </div>
-
-    <div class="hero-visual">
-      <img src="assets/02-chat-phone.png" alt="TiuTiu 聊天界面" width="320" height="640" loading="eager">
-    </div>
+      <p class="copyright">Copyright © 2026 Natity. All Rights Reserved.</p>
+    </footer>
   </div>
 </section>
 
-<!-- 下载 -->
-<section class="section" id="download">
-  <div class="container">
-    <header class="section-head">
-      <h2>下载</h2>
-      <p>请从本页下载安装包。本站为唯一官方分发渠道。</p>
-    </header>
-
-    <div class="panel download-panel">
-      <div class="download-main">
-        <h3>TiuTiu for Android</h3>
-        <p class="muted">Android 7.0（API 24）及以上 · APK · <span class="js-size">81.6 KB</span></p>
-        <a class="button button-primary button-large" href="download/TiuTiu.apk" download>下载 APK</a>
-        <p class="fineprint">
-          安装包使用固定密钥签名。下载完成后可核对 SHA-256：
-        </p>
-        <pre class="hash" id="hash">980755275be6039ebb24924721d347b80df37e713706b667158f709b3a581d30</pre>
-      </div>
-      <div class="download-meta">
-        <h4>发布信息</h4>
-        <table class="kv">
-          <tbody>
-            <tr><th>版本号</th><td>1.0.0</td></tr>
-            <tr><th>发布日期</th><td class="js-built">2026-12-08</td></tr>
-            <tr><th>安装包大小</th><td class="js-size">81.6 KB</td></tr>
-            <tr><th>最低系统</th><td>Android 7.0 / API 24</td></tr>
-            <tr><th>目标系统</th><td>Android 14 / API 34</td></tr>
-            <tr><th>签名方案</th><td>APK Signature v2 / v3</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 系统要求 -->
-<section class="section section-alt" id="requirements">
-  <div class="container">
-    <header class="section-head">
-      <h2>系统要求</h2>
-      <p>满足以下条件即可安装运行。</p>
-    </header>
-    <div class="two-col">
-      <table class="table">
-        <tbody>
-          <tr><th>操作系统</th><td>Android 7.0 及以上</td></tr>
-          <tr><th>处理器</th><td>ARM / ARM64 / x86_64</td></tr>
-          <tr><th>存储空间</th><td>约 5 MB（含缓存）</td></tr>
-          <tr><th>网络</th><td>Wi-Fi 或移动数据</td></tr>
-          <tr><th>Google 服务</th><td>不需要</td></tr>
-          <tr><th>权限</th><td>网络访问；保存文件时按系统要求授权</td></tr>
-        </tbody>
-      </table>
-      <div>
-        <h3 class="subhead">安装步骤</h3>
-        <ol class="steps">
-          <li><b>下载安装包</b><span>点击上方「下载 APK」。浏览器可能提示「可能存在风险」，这是非应用商店分发的常规提示。</span></li>
-          <li><b>允许安装来源</b><span>首次安装时，按系统提示为当前浏览器或文件管理器开启「允许安装未知应用」。</span></li>
-          <li><b>完成安装并注册</b><span>打开 TiuTiu，使用用户名与密码注册，无需手机号。</span></li>
-        </ol>
-      </div>
+<!-- 功能 -->
+<section class="sec" id="features">
+  <div class="sec-in">
+    <h2>功能</h2>
+    <p class="sec-sub">日常沟通需要的都在，不需要的一个都没加</p>
+    <div class="cards">
+      <div class="card"><h3>单聊与群聊</h3><p>一对一私聊自动复用会话；群聊可随时添加成员，新成员能看到历史消息。</p></div>
+      <div class="card"><h3>文本与 Emoji</h3><p>多行文本输入，内置 36 个常用 emoji，点击即插入。</p></div>
+      <div class="card"><h3>图片</h3><p>相册选图直接发送，聊天内可全屏查看。</p></div>
+      <div class="card"><h3>表情包</h3><p>12 张内置表情，点击发送，首次使用自动上传缓存。</p></div>
+      <div class="card"><h3>文件</h3><p>任意类型，单文件上限 32 MB，接收方可保存到下载目录。</p></div>
+      <div class="card"><h3>好友</h3><p>搜索添加、申请、同意、双向删除，操作即时生效。</p></div>
     </div>
   </div>
 </section>
 
 <!-- 界面 -->
-<section class="section" id="screens">
-  <div class="container">
-    <header class="section-head">
-      <h2>界面概览</h2>
-      <p>会话列表、聊天窗口与表情面板。</p>
-    </header>
-    <div class="screens">
-      <figure>
-        <img src="assets/01-chats-phone.png" alt="会话列表界面" width="260" height="527" loading="lazy">
-        <figcaption>会话列表</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/02-chat-phone.png" alt="聊天窗口界面" width="260" height="527" loading="lazy">
-        <figcaption>聊天窗口</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/03-emoji-phone.png" alt="表情面板界面" width="260" height="527" loading="lazy">
-        <figcaption>表情面板</figcaption>
-      </figure>
+<section class="sec sec-gray" id="screens">
+  <div class="sec-in">
+    <h2>界面预览</h2>
+    <p class="sec-sub">会话列表、聊天窗口、表情面板</p>
+    <div class="shots">
+      <figure><img src="assets/01-chats-phone.png" alt="会话列表" loading="lazy"><figcaption>会话列表</figcaption></figure>
+      <figure><img src="assets/02-chat-phone.png" alt="聊天窗口" loading="lazy"><figcaption>聊天窗口</figcaption></figure>
+      <figure><img src="assets/03-emoji-phone.png" alt="表情面板" loading="lazy"><figcaption>表情面板</figcaption></figure>
     </div>
   </div>
 </section>
 
-<!-- 功能 -->
-<section class="section section-alt" id="features">
-  <div class="container">
-    <header class="section-head">
-      <h2>功能</h2>
-      <p>覆盖日常沟通所需的基础能力，不做多余功能。</p>
-    </header>
-    <div class="feature-grid">
-      <article class="feature">
-        <h3>单聊与群聊</h3>
-        <p>一对一私聊自动复用同一会话；群聊支持随时添加成员，新成员进入后可查看历史消息。</p>
-      </article>
-      <article class="feature">
-        <h3>文本与 Emoji</h3>
-        <p>支持多行文本输入，内置 36 个常用 emoji，点击即可插入，无需切换输入法。</p>
-      </article>
-      <article class="feature">
-        <h3>图片</h3>
-        <p>从相册选择图片直接发送，服务端统一存储，聊天内可全屏查看。</p>
-      </article>
-      <article class="feature">
-        <h3>表情包</h3>
-        <p>内置 12 张表情图，点击发送；首次使用时自动上传并缓存，后续无需重复加载。</p>
-      </article>
-      <article class="feature">
-        <h3>文件传输</h3>
-        <p>支持任意类型文件，单文件上限 32 MB，接收方可直接保存到系统下载目录。</p>
-      </article>
-      <article class="feature">
-        <h3>好友管理</h3>
-        <p>按用户名搜索添加，支持申请、同意与拒绝；删除好友双向生效。</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- 更新日志 -->
-<section class="section" id="changelog">
-  <div class="container">
-    <header class="section-head">
-      <h2>更新日志</h2>
-      <p>版本发布记录。</p>
-    </header>
-    <table class="table release-table">
-      <thead>
-        <tr><th>版本</th><th>日期</th><th>说明</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>1.0.0</td>
-          <td>2026-12-08</td>
-          <td>首个正式版本：账号注册登录、好友体系、单聊、群聊、图片、表情包、文件、emoji。</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- 支持 / 声明 -->
-<section class="section section-alt" id="support">
-  <div class="container">
-    <header class="section-head">
-      <h2>支持与声明</h2>
-      <p>安装或使用中遇到问题，可按以下方式反馈。</p>
-    </header>
-    <div class="two-col">
-      <div>
-        <h3 class="subhead">常见问题</h3>
-        <details>
-          <summary>提示「应用未安装」</summary>
-          <p>请先卸载旧版本再安装；确认系统版本为 Android 7.0 及以上；部分机型需在「设置 → 安全 → 安装未知应用」中放行。</p>
-        </details>
-        <details>
-          <summary>消息是否为实时推送</summary>
-          <p>聊天窗口每 2 秒同步一次新消息，实际使用接近实时。为降低功耗，未采用长连接推送。</p>
-        </details>
-        <details>
-          <summary>是否需要 Google 服务框架</summary>
-          <p>不需要。客户端网络请求直接连接官方服务端，不依赖任何第三方 SDK。</p>
-        </details>
-        <details>
-          <summary>数据存储位置</summary>
-          <p>账号与消息数据存储在 Natity 自有服务器，不经过第三方平台。</p>
-        </details>
-        <details>
-          <summary>如何反馈问题</summary>
-          <p>可通过页脚「问题反馈」提交，并附上机型、系统版本与出现问题的操作步骤。</p>
-        </details>
-      </div>
-      <div>
-        <h3 class="subhead">分发声明</h3>
-        <ul class="notice-list">
-          <li>本页为 TiuTiu 唯一官方分发渠道，官方不通过任何第三方应用商店或网盘分发安装包。</li>
-          <li>安装包以固定密钥签名，可通过上方的 SHA-256 校验文件完整性。</li>
-          <li>客户端不读取通讯录、短信与通话记录，不含广告与统计 SDK。</li>
-          <li>服务可用性可参考 <a href="https://natity.org/status.html">服务状态页</a>。</li>
-        </ul>
-      </div>
-    </div>
+<!-- 帮助 -->
+<section class="sec" id="faq">
+  <div class="sec-in narrow">
+    <h2>常见问题</h2>
+    <details open>
+      <summary>提示「应用未安装」怎么办？</summary>
+      <p>先卸载旧版本再安装；确认系统为 Android 7.0 以上；在「设置 → 安全 → 安装未知应用」中放行浏览器。</p>
+    </details>
+    <details>
+      <summary>需要 Google 服务框架吗？</summary>
+      <p>不需要。客户端直接连接官方服务器，不依赖第三方 SDK，也不读取通讯录与短信。</p>
+    </details>
+    <details>
+      <summary>安装包安全吗？</summary>
+      <p>使用固定密钥签名，下载后可核对 SHA-256：</p>
+      <pre class="hash" id="hash">读取中…</pre>
+    </details>
+    <details>
+      <summary>消息是实时的吗？</summary>
+      <p>聊天窗口每 2 秒同步一次新消息，实际体验接近实时；为降低功耗未使用长连接推送。</p>
+    </details>
   </div>
 </section>
 
 </main>
 
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <div>
-      <span class="footer-brand">Natity</span>
-      <span class="muted">© 2026 Natity. 保留所有权利。</span>
-    </div>
-    <nav class="footer-nav" aria-label="页脚导航">
-      <a href="https://natity.org/">官网</a>
+<footer class="sitefoot">
+  <div class="sec-in foot-in">
+    <span>© 2026 Natity · TiuTiu</span>
+    <span class="foot-links">
       <a href="https://natity.org/status.html">服务状态</a>
-      <a href="https://github.com/OrgMialow" rel="noopener" target="_blank">问题反馈</a>
-    </nav>
+      <a href="#download">下载</a>
+    </span>
   </div>
 </footer>
 
@@ -278,19 +148,13 @@
   fetch('download/apk.json', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (j) {
-      var hash = document.getElementById('hash');
-      if (hash && j.sha256) hash.textContent = j.sha256;
-      if (j.size_h) {
-        document.querySelectorAll('.js-size').forEach(function (el) { el.textContent = j.size_h; });
-      }
-      if (j.built) {
-        document.querySelectorAll('.js-built').forEach(function (el) { el.textContent = j.built; });
-      }
+      if (j.size_h) document.querySelectorAll('.js-size').forEach(function (e) { e.textContent = j.size_h; });
+      if (j.built) document.querySelectorAll('.js-built').forEach(function (e) { e.textContent = j.built; });
+      if (j.version) document.querySelectorAll('.js-ver').forEach(function (e) { e.textContent = j.version; });
+      var h = document.getElementById('hash');
+      if (h && j.sha256) h.textContent = j.sha256;
     })
-    .catch(function () {
-      var hash = document.getElementById('hash');
-      if (hash) hash.textContent = '暂时无法获取，请稍后刷新。';
-    });
+    .catch(function () {});
 })();
 </script>
 </body>

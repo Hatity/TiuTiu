@@ -16,12 +16,15 @@ import android.widget.TextView;
 /** 纯代码构建界面，避免 XML 与 Java 不一致 */
 public class UiKit {
 
-    public static final int BG = 0xFFF4F5F7;
-    public static final int CARD = 0xFFFFFFFF;
-    public static final int TEXT = 0xFF1B1D21;
-    public static final int SUB = 0xFF8A8F99;
-    public static final int ACCENT = 0xFF3B7DD8;
-    public static final int LINE = 0xFFE7E9EE;
+    // 深色主题（对齐 QQ 暗色）
+    public static final int BG = 0xFF0E1013;          // 页面底
+    public static final int CARD = 0xFF171A1F;        // 卡片
+    public static final int CARD2 = 0xFF1F232A;       // 二级卡片 / 输入框
+    public static final int TEXT = 0xFFE8EAED;        // 主文字
+    public static final int SUB = 0xFF8A9099;         // 次要文字
+    public static final int ACCENT = 0xFF0A84FF;      // QQ 蓝
+    public static final int LINE = 0xFF23272E;        // 分隔线
+    public static final int PRESS = 0xFF23272E;       // 按压态
 
     public static LinearLayout v(Context c) {
         LinearLayout l = new LinearLayout(c);
@@ -145,4 +148,61 @@ public class UiKit {
         v.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     }
+
+    /** 液态玻璃：半透明白 + 细边 + 大圆角 */
+    public static android.graphics.drawable.GradientDrawable glass(android.content.Context c, int radiusDp) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(0xE61F232A);
+        d.setCornerRadius(Ui.dp(c, radiusDp));
+        d.setStroke(Math.max(1, Ui.dp(c, 1)), 0x332F3540);
+        return d;
+    }
+
+    /** 顶部渐变（蓝 → 紫），底部两角圆 */
+    public static android.graphics.drawable.GradientDrawable headerGradient(android.content.Context c) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF1B2537, 0xFF232036});
+        float r = Ui.dp(c, 26);
+        d.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+        return d;
+    }
+
+    /** 白色圆角卡片 */
+    public static android.graphics.drawable.GradientDrawable card(android.content.Context c, int radiusDp) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(0xFF171A1F);
+        d.setCornerRadius(Ui.dp(c, radiusDp));
+        return d;
+    }
+
+
+    /** 「官方」小标签 */
+    public static TextView officialBadge(android.content.Context c) {
+        TextView t = new TextView(c);
+        t.setText("官方");
+        t.setTextSize(9.5f);
+        t.setTextColor(0xFF0A84FF);
+        t.setTypeface(null, Typeface.BOLD);
+        android.graphics.drawable.GradientDrawable d =
+                new android.graphics.drawable.GradientDrawable();
+        d.setColor(0x1F0A84FF);
+        d.setCornerRadius(Ui.dp(c, 4));
+        d.setStroke(Math.max(1, Ui.dp(c, 1)), 0x660A84FF);
+        t.setBackground(d);
+        t.setPadding(Ui.dp(c, 4), Ui.dp(c, 1), Ui.dp(c, 4), Ui.dp(c, 1));
+        return t;
+    }
+
+    /** 矢量图标 */
+    public static ImageView icon(android.content.Context c, int resId, int sizeDp, int tint) {
+        ImageView iv = new ImageView(c);
+        int px = Ui.dp(c, sizeDp);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(px, px));
+        iv.setImageResource(resId);
+        if (tint != 0) iv.setColorFilter(tint);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        return iv;
+    }
+
 }
