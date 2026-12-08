@@ -1,0 +1,42 @@
+{
+  "messages": [
+    {
+      "id": 232,
+      "chat_id": 19,
+      "sender_id": 58,
+      "type": "text",
+      "content": "fixture 文本 😀",
+      "file_id": "",
+      "created_at": 1796710467
+    },
+    {
+      "id": 233,
+      "chat_id": 20,
+      "sender_id": 58,
+      "type": "system",
+      "content": "固定甲 创建了群聊",
+      "file_id": "",
+      "created_at": 1796710468
+    },
+    {
+      "id": 234,
+      "chat_id": 20,
+      "sender_id": 59,
+      "type": "text",
+      "content": "群消息",
+      "file_id": "",
+      "created_at": 1796710468
+    },
+    {
+      "id": 235,
+      "chat_id": 19,
+      "sender_id": 58,
+      "type": "image",
+      "content": "",
+      "file_id": "7cf4af214ad9f7b41b7b372a",
+      "created_at": 1796710470
+    }
+  ],
+  "cursor": 235,
+  "pending_requests": 0
+}

@@ -66,3 +66,28 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# ---- TiuTiu ----
+# 构建产物
+build/
+build-*/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# 运行期数据
+chat.db
+chat.db-*
+files/
+backups/
+
+# 依赖
+test/lib/*.jar
+test/classes/
+test/test-classes/
+test/stubs-classes/
+
+# 本地测试产物
+*.log
+.DS_Store

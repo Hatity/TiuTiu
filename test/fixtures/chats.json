@@ -1,0 +1,62 @@
+[
+  {
+    "id": 19,
+    "type": "private",
+    "title": "固定乙",
+    "owner_id": 58,
+    "updated_at": 1796710470,
+    "members": [
+      {
+        "id": 58,
+        "username": "fx1710464",
+        "nickname": "固定甲",
+        "avatar": ""
+      },
+      {
+        "id": 59,
+        "username": "fx2710464",
+        "nickname": "固定乙",
+        "avatar": ""
+      }
+    ],
+    "last": {
+      "id": 235,
+      "chat_id": 19,
+      "sender_id": 58,
+      "type": "image",
+      "content": "",
+      "file_id": "7cf4af214ad9f7b41b7b372a",
+      "created_at": 1796710470
+    }
+  },
+  {
+    "id": 20,
+    "type": "group",
+    "title": "fixture 群",
+    "owner_id": 58,
+    "updated_at": 1796710468,
+    "members": [
+      {
+        "id": 58,
+        "username": "fx1710464",
+        "nickname": "固定甲",
+        "avatar": ""
+      },
+      {
+        "id": 59,
+        "username": "fx2710464",
+        "nickname": "固定乙",
+        "avatar": ""
+      }
+    ],
+    "last": {
+      "id": 234,
+      "chat_id": 20,
+      "sender_id": 59,
+      "type": "text",
+      "content": "群消息",
+      "file_id": "",
+      "created_at": 1796710468
+    }
+  }
+]

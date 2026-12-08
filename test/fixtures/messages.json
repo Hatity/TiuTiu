@@ -1,0 +1,20 @@
+[
+  {
+    "id": 232,
+    "chat_id": 19,
+    "sender_id": 58,
+    "type": "text",
+    "content": "fixture 文本 😀",
+    "file_id": "",
+    "created_at": 1796710467
+  },
+  {
+    "id": 235,
+    "chat_id": 19,
+    "sender_id": 58,
+    "type": "image",
+    "content": "",
+    "file_id": "7cf4af214ad9f7b41b7b372a",
+    "created_at": 1796710470
+  }
+]
