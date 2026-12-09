@@ -94,9 +94,32 @@ static class Api
         using (StreamReader r = new StreamReader(res.GetResponseStream(), Encoding.UTF8))
             text = r.ReadToEnd();
         Dictionary<string, object> o = Js.Deserialize<Dictionary<string, object>>(text);
+        List<object> outList = new List<object>();
         object d;
-        if (o != null && o.TryGetValue("data", out d)) return d as List<object>;
-        return new List<object>();
+        if (o == null || !o.TryGetValue("data", out d) || d == null) return outList;
+
+        if (d is List<object>) return (List<object>)d;
+        if (d is object[])
+        {
+            foreach (object x in (object[])d) outList.Add(x);
+            return outList;
+        }
+        if (d is ArrayList)
+        {
+            foreach (object x in (ArrayList)d) outList.Add(x);
+            return outList;
+        }
+        return outList;
+    }
+
+    public static List<object> ToList(object o)
+    {
+        List<object> r = new List<object>();
+        if (o == null) return r;
+        if (o is List<object>) return (List<object>)o;
+        if (o is object[]) { foreach (object x in (object[])o) r.Add(x); return r; }
+        if (o is ArrayList) { foreach (object x in (ArrayList)o) r.Add(x); return r; }
+        return r;
     }
 
     public static string S(Dictionary<string, object> o, string k)
@@ -166,6 +189,29 @@ static class Program
             catch (Exception tex) { Log("TLS 设置失败: " + tex.Message); }
             Log("OS: " + Environment.OSVersion + " / CLR: " + Environment.Version);
             Log("exe: " + Application.ExecutablePath);
+            string[] argv = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 2 < argv.Length; i++)
+            {
+                if (argv[i] == "--login")
+                {
+                    try
+                    {
+                        var body = new Dictionary<string, object> {
+                            { "username", argv[i + 1] }, { "password", argv[i + 2] } };
+                        var d = Api.Call("/api/auth/login", "POST", body);
+                        Api.Token = Api.S(d, "token");
+                        object uo;
+                        var user = new Dictionary<string, object>();
+                        if (d != null && d.TryGetValue("user", out uo)) user = uo as Dictionary<string, object>;
+                        Api.Me = user;
+                        Log("自动登录成功 #" + Api.S(user, "no"));
+                        Application.Run(new MainForm());
+                        return;
+                    }
+                    catch (Exception ex) { Log("自动登录失败: " + ex.Message); }
+                }
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Log("准备显示登录窗口");
@@ -599,7 +645,21 @@ class RegisterForm : Form
 
 static class UpdateCheck
 {
-    public const string Version = "2.0.1";
+    public const string Version = "2.7.0";
+
+    static int CompareVersion(string a, string b)
+    {
+        string[] pa = a.Split('.'), pb = b.Split('.');
+        int n = Math.Max(pa.Length, pb.Length);
+        for (int i = 0; i < n; i++)
+        {
+            int x = 0, y = 0;
+            if (i < pa.Length) int.TryParse(pa[i], out x);
+            if (i < pb.Length) int.TryParse(pb[i], out y);
+            if (x != y) return x < y ? -1 : 1;
+        }
+        return 0;
+    }
 
     public static void Check(Form owner)
     {
@@ -613,7 +673,8 @@ static class UpdateCheck
                 var js = new JavaScriptSerializer();
                 var o = js.Deserialize<Dictionary<string, object>>(json);
                 string remote = o != null && o.ContainsKey("version") ? o["version"].ToString() : "";
-                if (remote.Length == 0 || remote == Version) return;
+                if (remote.Length == 0) return;
+                if (CompareVersion(remote, Version) <= 0) return;
 
                 owner.BeginInvoke((Action)(() =>
                 {
@@ -658,10 +719,15 @@ class MainForm : Form
         ForeColor = Color.FromArgb(232, 234, 237);
         Font = new Font("Microsoft YaHei UI", 9.5f);
 
+        Panel right0 = new Panel();
+        right0.Dock = DockStyle.Fill;
+        right0.BackColor = C.Bg;
+        Controls.Add(right0);
+
         Panel side = new Panel();
         side.Dock = DockStyle.Left;
         side.Width = 280;
-        side.BackColor = Color.FromArgb(18, 21, 26);
+        side.BackColor = C.Side;
         Controls.Add(side);
 
         meLabel.Dock = DockStyle.Top;
@@ -684,10 +750,7 @@ class MainForm : Form
         side.Controls.Add(list);
         list.BringToFront();
 
-        Panel right = new Panel();
-        right.Dock = DockStyle.Fill;
-        right.BackColor = C.Bg;
-        Controls.Add(right);
+        Panel right = right0;
 
         head.Dock = DockStyle.Top;
         head.Height = 56;
@@ -695,6 +758,7 @@ class MainForm : Form
         right.Controls.Add(head);
 
         title.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
+        title.Text = "TiuTiu";
         title.Location = new Point(18, 10);
         title.AutoSize = true;
         head.Controls.Add(title);
@@ -705,10 +769,11 @@ class MainForm : Form
         sub.AutoSize = true;
         head.Controls.Add(sub);
 
-        Panel bar = new Panel();
+        RoundPanel bar = new RoundPanel();
         bar.Dock = DockStyle.Bottom;
-        bar.Height = 66;
-        bar.BackColor = Color.FromArgb(18, 21, 26);
+        bar.Height = 74;
+        bar.Radius = 0;
+        bar.Fill = C.Side;
         right.Controls.Add(bar);
 
         input.Multiline = true;
@@ -796,7 +861,9 @@ class MainForm : Form
         {
             try
             {
+                Program.Log("开始加载会话");
                 List<object> arr = Api.CallList("/api/chats");
+                Program.Log("接口返回 " + arr.Count + " 条");
                 List<ChatItem> items = new List<ChatItem>();
                 foreach (object o in arr)
                 {
@@ -806,12 +873,13 @@ class MainForm : Form
                     it.Id = Api.I(c, "id");
                     it.Title = Api.S(c, "title");
                     it.Type = Api.S(c, "type");
-                    object mem;
-                    if (c.TryGetValue("members", out mem) && mem is List<object>)
+                    object mem = null;
+                    List<object> memList = Api.ToList(mem);
+                    if (memList.Count > 0)
                     {
-                        it.Members = ((List<object>)mem).Count;
+                        it.Members = memList.Count;
                         List<Dictionary<string, object>> ml = new List<Dictionary<string, object>>();
-                        foreach (object m in (List<object>)mem)
+                        foreach (object m in memList)
                         {
                             Dictionary<string, object> md = m as Dictionary<string, object>;
                             if (md != null) ml.Add(md);
@@ -841,9 +909,10 @@ class MainForm : Form
                     list.EndUpdate();
                     if (keep >= 0 && keep < list.Items.Count) list.SelectedIndex = keep;
                     else if (list.Items.Count > 0 && curId == 0) list.SelectedIndex = 0;
+                    Program.Log("会话数: " + list.Items.Count);
                 }));
             }
-            catch { }
+            catch (Exception ex) { Program.Log("加载会话失败: " + ex); }
         });
     }
 
@@ -887,9 +956,10 @@ class MainForm : Form
                     }
                     msgs.ResumeLayout();
                     if (msgs.Controls.Count > 0) msgs.ScrollControlIntoView(msgs.Controls[msgs.Controls.Count - 1]);
+                    Program.Log("消息数: " + msgs.Controls.Count);
                 }));
             }
-            catch { }
+            catch (Exception ex) { Program.Log("加载消息失败: " + ex); }
         });
     }
 
@@ -920,33 +990,34 @@ class MainForm : Form
 
         Panel row = new Panel();
         row.AutoSize = true;
-        row.MaximumSize = new Size(msgs.Width - 40, 0);
+        row.MaximumSize = new Size(560, 0);
         row.Margin = new Padding(0, 4, 0, 4);
 
         string t = Api.S(m, "type");
         string body = t == "image" ? "[图片]" : t == "sticker" ? "[表情]"
             : t == "file" ? "[文件] " + Api.S(m, "content") : Api.S(m, "content");
 
+        Font bodyFont = new Font("Microsoft YaHei UI", 10f);
+        Size textSize = TextRenderer.MeasureText(body, bodyFont,
+            new Size(460, 2000), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+
         Label txt = new Label();
-        txt.AutoSize = true;
-        txt.MaximumSize = new Size(480, 0);
+        txt.AutoSize = false;
         txt.Text = body;
-        txt.Font = new Font("Microsoft YaHei UI", 10f);
+        txt.Font = bodyFont;
         txt.ForeColor = mine ? Color.White : C.Text;
         txt.BackColor = Color.Transparent;
-        txt.Padding = new Padding(12, 8, 12, 8);
+        txt.Bounds = new Rectangle(13, 9, textSize.Width + 2, textSize.Height + 2);
 
         RoundPanel bubble = new RoundPanel();
         bubble.Radius = 12;
         bubble.Fill = mine ? C.Mine : C.Other;
-        bubble.AutoSize = true;
-        bubble.Padding = new Padding(1);
+        bubble.Size = new Size(textSize.Width + 26, textSize.Height + 18);
         bubble.Controls.Add(txt);
-        bubble.Size = txt.Size;
 
-        row.Controls.Add(bubble);
+        row.Controls.Clear();
+        row.AutoSize = false;
         row.Size = bubble.Size;
-        row.Margin = mine ? new Padding(0, 4, 0, 4) : new Padding(0, 4, 0, 4);
 
         if (!mine && curTitle.Length > 0 && sub.Text.EndsWith("人"))
         {
@@ -955,17 +1026,13 @@ class MainForm : Form
             nm.AutoSize = true;
             nm.Font = new Font("Microsoft YaHei UI", 8f);
             nm.ForeColor = C.Sub;
-            nm.Margin = new Padding(2, 2, 0, 0);
-            FlowLayoutPanel box = new FlowLayoutPanel();
-            box.FlowDirection = FlowDirection.TopDown;
-            box.WrapContents = false;
-            box.AutoSize = true;
-            box.Controls.Add(nm);
-            box.Controls.Add(bubble);
-            row.Controls.Clear();
-            row.Controls.Add(box);
-            row.Size = box.Size;
+            nm.Location = new Point(14, 0);
+
+            bubble.Location = new Point(14, 18);
+            row.Size = new Size(bubble.Width + 14, bubble.Height + 18);
+            row.Controls.Add(nm);
         }
+        row.Controls.Add(bubble);
 
         msgs.Controls.Add(row);
     }
