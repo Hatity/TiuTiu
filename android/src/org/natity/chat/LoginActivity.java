@@ -26,7 +26,7 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-/** 登录页（QQ 风格）：账号 + 密码 + 登录，注册需另行开通 */
+/** 登录页：昵称 + 密码 登录 */
 public class LoginActivity extends Activity {
 
     private EditText etUser, etPass;
@@ -89,7 +89,7 @@ public class LoginActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         card.setLayoutParams(cardLp);
 
-        etUser = inputRow(card, "账号", InputType.TYPE_CLASS_TEXT);
+        etUser = inputRow(card, "昵称 / TiuTiu号", InputType.TYPE_CLASS_TEXT);
         etUser.setText(sp.getString("user", ""));
 
         View divider = new View(this);
@@ -193,10 +193,10 @@ public class LoginActivity extends Activity {
         tvRegister.setOnClickListener(v -> showInfo("注册账号",
                 "目前账号由管理员手动开通。\n\n"
                         + "· 如果你有「TiuTiu 注册器」安装包，可以用它批量创建\n"
-                        + "· 或者联系管理员，提供想要的用户名和密码\n\n"
-                        + "开通后直接用账号密码登录即可。"));
+                        + "· 或者联系管理员，提供想要的昵称和密码\n\n"
+                        + "开通后直接用昵称和密码登录即可。"));
         tvForgot.setOnClickListener(v -> showInfo("忘记密码",
-                "密码暂时不支持自助重置。\n\n请联系管理员，提供你的用户名，"
+                "密码暂时不支持自助重置。\n\n请联系管理员，提供你的昵称或 TiuTiu号，"
                         + "管理员会为你重置一个新密码。"));
         agreeText.setOnClickListener(v -> showInfo("用户协议与隐私政策",
                 "TiuTiu 仅用于个人之间的即时通讯。\n\n"
@@ -212,7 +212,7 @@ public class LoginActivity extends Activity {
         String user = etUser.getText().toString().trim();
         String pass = etPass.getText().toString().trim();
 
-        if (user.isEmpty()) { showError("请输入账号"); return; }
+        if (user.isEmpty()) { showError("请输入昵称或 TiuTiu号"); return; }
         if (pass.isEmpty()) { showError("请输入密码"); return; }
         if (!cbAgree.isChecked()) { showError("请先阅读并同意用户协议"); return; }
         showError(null);
@@ -245,7 +245,7 @@ public class LoginActivity extends Activity {
     }
 
     private String mapError(String code, String msg) {
-        if ("BAD_CREDENTIALS".equals(code)) return "账号或密码不正确";
+        if ("BAD_CREDENTIALS".equals(code)) return "昵称或密码不正确";
         if ("TOO_MANY".equals(code)) return "尝试太频繁，请稍后再试";
         if ("NETWORK".equals(code)) return "连不上服务器，请检查网络";
         return msg == null || msg.isEmpty() ? "登录失败，请重试" : msg;
@@ -266,7 +266,7 @@ public class LoginActivity extends Activity {
                 .setTitle("用户协议")
                 .setMessage("TiuTiu 用户协议\n\n"
                         + "1. 服务说明\n"
-                        + "TiuTiu 是一款轻量级即时通讯工具，提供单聊、群聊、"
+                        + "TiuTiu 是一款即时通讯工具，提供单聊、群聊、"
                         + "好友、图片、表情与文件传输功能。\n\n"
                         + "2. 账号\n"
                         + "账号由管理员开通。你应妥善保管账号与密码，"
@@ -291,7 +291,7 @@ public class LoginActivity extends Activity {
                 .setTitle("隐私政策")
                 .setMessage("TiuTiu 隐私政策\n\n"
                         + "1. 我们收集什么\n"
-                        + "· 注册信息：用户名、昵称、头像、性别（可选）\n"
+                        + "· 注册信息：昵称、头像、性别（可选）\n"
                         + "· 使用数据：你发送的消息、图片、文件\n"
                         + "· 设备信息：仅记录登录时间，不采集设备标识\n\n"
                         + "2. 我们不收集什么\n"

@@ -71,7 +71,7 @@ public class ProfileActivity extends Activity {
         body.addView(UiKit.space(this, 24));
         body.addView(UiKit.text(this, "关于", 14, UiKit.TEXT, true));
         body.addView(UiKit.space(this, 6));
-        body.addView(UiKit.small(this, "TiuTiu 1.0.0 · 轻量级即时通讯客户端"));
+        body.addView(UiKit.small(this, "TiuTiu 4.2.0 · 即时通讯客户端"));
         body.addView(UiKit.small(this, "服务端：natity.org · 纯文字/图片/表情/文件"));
 
         root.addView(body);

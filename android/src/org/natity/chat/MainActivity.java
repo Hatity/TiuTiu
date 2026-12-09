@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         final TextView meName = UiKit.text(this, Api.myNick(), 18, 0xFFE8EAED, true);
         nameCol.addView(meName);
 
-        TextView meState = UiKit.text(this, "● 在线 · 轻量版", 11.5f, 0xFF8A9099, false);
+        TextView meState = UiKit.text(this, "● 在线", 11.5f, 0xFF8A9099, false);
         meState.setPadding(0, Ui.dp(this, 2), 0, 0);
         nameCol.addView(meState);
         userRow.addView(nameCol);
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
     private void toastSearch() {
         new AlertDialog.Builder(this)
                 .setTitle("搜索")
-                .setMessage("会话搜索正在打磨中，暂时可以在「通讯录」里按用户名找人。")
+                .setMessage("会话搜索正在打磨中，暂时可以在「通讯录」里按昵称找人。")
                 .setPositiveButton("知道了", null)
                 .show();
     }
@@ -572,7 +572,7 @@ public class MainActivity extends Activity {
             nameRow.addView(UiKit.officialBadge(this), blp);
         }
         col.addView(nameRow);
-        TextView handle = UiKit.text(this, "@" + u.username, 12, 0xFF6E757F, false);
+        TextView handle = UiKit.text(this, "TiuTiu号 " + u.no, 12, 0xFF6E757F, false);
         handle.setPadding(0, Ui.dp(this, 2), 0, 0);
         col.addView(handle);
         row.addView(col);
@@ -715,8 +715,8 @@ public class MainActivity extends Activity {
         }
         col.addView(myNameRow);
 
-        tvMyHandle = UiKit.text(this, "#" + myNo()
-                + "   @" + Api.me.optString("username"), 12, 0xFF8A9099, false);
+        tvMyHandle = UiKit.text(this, "TiuTiu号 " + myNo(),
+                12, 0xFF8A9099, false);
         tvMyHandle.setPadding(0, Ui.dp(this, 4), 0, 0);
         col.addView(tvMyHandle);
         head.addView(col);
@@ -820,7 +820,7 @@ public class MainActivity extends Activity {
                 Api.save(MainActivity.this);
                 if (tvMyName != null) {
                     tvMyName.setText(Api.myNick());
-                    tvMyHandle.setText("#" + myNo() + "   @" + d.optString("username"));
+                    tvMyHandle.setText("TiuTiu号 " + myNo());
                 }
                 if (meAvatar != null) {
                     Avatar.bind(MainActivity.this, meAvatar, Api.myId(), Api.myNick(),
@@ -900,7 +900,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("扫一扫")
                 .setMessage("扫一扫正在开发中。\n\n目前可以这样加人：\n"
-                        + "· 点「添加好友」，输入对方的用户名或 #编号\n"
+                        + "· 点「添加好友」，输入对方的昵称或 TiuTiu号\n"
                         + "· 对方同意后即可聊天")
                 .setPositiveButton("去添加好友",
                         (d, w) -> startActivity(new Intent(this, AddFriendActivity.class)))
@@ -912,14 +912,14 @@ public class MainActivity extends Activity {
         if (!Api.isAdmin()) {
             new AlertDialog.Builder(this)
                     .setTitle("添加账号")
-                    .setMessage("账号由管理员开通。\n\n请联系管理员提供用户名和密码，"
+                    .setMessage("账号由管理员开通。\n\n请联系管理员提供昵称和密码，"
                             + "开通后即可登录。")
                     .setPositiveButton("知道了", null)
                     .show();
             return;
         }
         final android.widget.EditText u = new android.widget.EditText(this);
-        u.setHint("用户名（4-12 位）");
+        u.setHint("昵称（4-12 位）");
         final android.widget.EditText p = new android.widget.EditText(this);
         p.setHint("密码（≥6 位）");
         final android.widget.EditText n = new android.widget.EditText(this);
@@ -940,13 +940,13 @@ public class MainActivity extends Activity {
                     String pass = p.getText().toString().trim();
                     String nick = n.getText().toString().trim();
                     if (user.isEmpty() || pass.isEmpty()) {
-                        Ui.toast(this, "用户名和密码必填");
+                        Ui.toast(this, "昵称和密码必填");
                         return;
                     }
                     Api.adminCreateUser(user, pass, nick.isEmpty() ? user : nick, new Api.Cb() {
                         @Override public void ok(JSONObject r) {
                             Ui.toast(MainActivity.this, "已创建 " + r.optString("username")
-                                    + "  #" + r.optString("no"));
+                                    + "  TiuTiu号 " + r.optString("no"));
                         }
                         @Override public void err(String c, String m) {
                             Ui.toast(MainActivity.this, m);

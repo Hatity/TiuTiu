@@ -133,21 +133,21 @@ public class AdminPanelActivity extends Activity {
     private void buildUsers() {
         LinearLayout create = card("新建账号");
         content.addView(create);
-        final EditText cu = field(create, "用户名（4-12 位）");
+        final EditText cu = field(create, "昵称（登录用，字母数字 4-12 位）");
         final EditText cp = field(create, "密码（≥6 位）");
-        final EditText cn = field(create, "昵称（1-15 位，可重复）");
+        final EditText cn = field(create, "显示昵称（可留空，默认同登录名）");
         Button cb = primary(create, "创建账号");
         cb.setOnClickListener(v -> {
             String u = cu.getText().toString().trim();
             String p = cp.getText().toString().trim();
             String n = cn.getText().toString().trim();
-            if (u.isEmpty() || p.isEmpty()) { toast("用户名和密码必填"); return; }
+            if (u.isEmpty() || p.isEmpty()) { toast("昵称和密码必填"); return; }
             cb.setEnabled(false);
             Api.adminCreateUser(u, p, n.isEmpty() ? u : n, new Api.Cb() {
                 @Override public void ok(JSONObject d) {
                     cb.setEnabled(true);
                     cu.setText(""); cp.setText(""); cn.setText("");
-                    toast("已创建 " + d.optString("username") + "  #" + d.optString("no"));
+                    toast("已创建 " + d.optString("nickname") + "  TiuTiu号 " + d.optString("no"));
                     selectTab(0);
                 }
                 @Override public void err(String code, String msg) { cb.setEnabled(true); toast(msg); }
@@ -156,12 +156,12 @@ public class AdminPanelActivity extends Activity {
 
         LinearLayout box = card("用户列表");
         content.addView(box);
-        final EditText search = field(box, "搜索用户名 / 昵称 / 编号");
+        final EditText search = field(box, "搜索昵称或 TiuTiu号");
 
         final String[] sortKey = {"number_asc"};
         LinearLayout sortBar = new LinearLayout(this);
         sortBar.setOrientation(LinearLayout.HORIZONTAL);
-        String[][] sorts = {{"编号↑", "number_asc"}, {"编号↓", "number_desc"},
+        String[][] sorts = {{"TiuTiu号↑", "number_asc"}, {"TiuTiu号↓", "number_desc"},
                             {"名字↑", "name_asc"}, {"名字↓", "name_desc"}};
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -218,7 +218,7 @@ public class AdminPanelActivity extends Activity {
         String role = u.optString("role", "user");
         String no = u.optString("no", u.optString("number"));
         TextView name = new TextView(this);
-        name.setText(u.optString("nickname") + "   #" + no + "   @" + u.optString("username"));
+        name.setText(u.optString("nickname") + "   TiuTiu号 " + no);
         name.setTextSize(13);
         name.setTextColor(0xFF101114);
         col.addView(name);
@@ -253,7 +253,7 @@ public class AdminPanelActivity extends Activity {
                     final EditText et = new EditText(this);
                     et.setHint("封禁原因");
                     new AlertDialog.Builder(this)
-                            .setTitle("封禁 " + u.optString("username"))
+                            .setTitle("封禁 " + u.optString("nickname"))
                             .setView(et)
                             .setPositiveButton("封 7 天", (d, w) -> Api.adminBan(u.optInt("id"), true,
                                     et.getText().toString().trim(), 7, new Api.Cb() {
@@ -560,7 +560,7 @@ public class AdminPanelActivity extends Activity {
 
         JSONObject u = o.optJSONObject("user");
         TextView t = new TextView(this);
-        String name = u == null ? "未知用户" : u.optString("nickname") + " @" + u.optString("username")
+        String name = u == null ? "未知用户" : u.optString("nickname")
                 + " #" + u.optString("no");
         t.setText(name + "  ·  " + o.optInt("message_count") + " 条");
         t.setTextSize(13);

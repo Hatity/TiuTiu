@@ -576,11 +576,21 @@ class Api:
     def login(self, d):
         u = (d.get("username") or "").strip()
         p = d.get("password") or ""
+        if u.startswith("#"):
+            u = u[1:].strip()
         r = self.c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
         if not r and u.isdigit():
-            r = self.c.execute("SELECT * FROM users WHERE number=?", (u.rjust(8, "0"),)).fetchone()
+            # 1-3 位数字视为特殊账号（#0-#3），8 位为普通 TiuTiu号
+            if len(u) < 8:
+                r = self.c.execute("SELECT * FROM users WHERE number=?", ("S" + u,)).fetchone()
+                if not r:
+                    r = self.c.execute("SELECT * FROM users WHERE number=?",
+                                       (u.rjust(8, "0"),)).fetchone()
+            else:
+                r = self.c.execute("SELECT * FROM users WHERE number=?",
+                                   (u.rjust(8, "0"),)).fetchone()
         if not r or hash_pwd(p, r["salt"]) != r["pwd"]:
-            return 401, "BAD_CREDENTIALS", "用户名或密码错误"
+            return 401, "BAD_CREDENTIALS", "昵称或密码错误"
         if int(r["banned"] or 0):
             reason = r["ban_reason"] or "违反社区规范"
             until = int(r["ban_until"] or 0)

@@ -196,7 +196,7 @@ class FriendAdapter extends BaseAdapter {
         lp.setMargins(Ui.dp(ctx, 12), 0, 0, 0);
         col.setLayoutParams(lp);
         col.addView(UiKit.title(ctx, u.nickname));
-        col.addView(UiKit.small(ctx, "@" + u.username));
+        col.addView(UiKit.small(ctx, "TiuTiu号 " + u.no));
         row.addView(col);
         return row;
     }
@@ -247,7 +247,7 @@ class UserAdapter extends BaseAdapter {
         lp.setMargins(Ui.dp(ctx, 12), 0, 0, 0);
         col.setLayoutParams(lp);
         col.addView(UiKit.title(ctx, u.nickname));
-        col.addView(UiKit.small(ctx, "@" + u.username));
+        col.addView(UiKit.small(ctx, "TiuTiu号 " + u.no));
         row.addView(col);
 
         if (selectMode) {

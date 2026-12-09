@@ -136,7 +136,9 @@ public class GroupInfoActivity extends Activity {
         }
         col.addView(nameRow);
 
-        TextView handle = UiKit.text(this, "@" + m.optString("username"), 11.5f, 0xFF6E757F, false);
+        String mno = m.optString("no", m.optString("number", ""));
+        if (mno.startsWith("S")) mno = mno.substring(1);
+        TextView handle = UiKit.text(this, "TiuTiu号 " + mno, 11.5f, 0xFF6E757F, false);
         handle.setPadding(0, Ui.dp(this, 2), 0, 0);
         col.addView(handle);
         row.addView(col);

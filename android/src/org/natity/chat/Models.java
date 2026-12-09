@@ -16,6 +16,7 @@ public class Models {
         public String avatar = "";
         public boolean isFriend;
         public String role = "user";
+        public String no = "";
 
         public static User parse(JSONObject o) {
             User u = new User();
@@ -25,6 +26,11 @@ public class Models {
             u.avatar = o.optString("avatar");
             u.isFriend = o.optBoolean("is_friend", false);
             u.role = o.optString("role", "user");
+            u.no = o.optString("no", "");
+            if (u.no.isEmpty()) {
+                String n = o.optString("number", "");
+                u.no = n.startsWith("S") ? n.substring(1) : n;
+            }
             return u;
         }
 
