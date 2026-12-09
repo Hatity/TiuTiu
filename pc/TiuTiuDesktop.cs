@@ -15,6 +15,20 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCompany("Natity")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
 
+static class C
+{
+    public static readonly Color Bg = Color.FromArgb(14, 16, 19);
+    public static readonly Color Side = Color.FromArgb(18, 21, 26);
+    public static readonly Color Card = Color.FromArgb(23, 26, 31);
+    public static readonly Color Card2 = Color.FromArgb(31, 35, 42);
+    public static readonly Color Line = Color.FromArgb(35, 39, 46);
+    public static readonly Color Text = Color.FromArgb(232, 234, 237);
+    public static readonly Color Sub = Color.FromArgb(138, 144, 153);
+    public static readonly Color Accent = Color.FromArgb(10, 132, 255);
+    public static readonly Color Mine = Color.FromArgb(10, 132, 255);
+    public static readonly Color Other = Color.FromArgb(35, 40, 48);
+}
+
 static class Api
 {
     public const string Base = "https://tt.natity.org";
@@ -117,6 +131,18 @@ static class Program
         }
     }
 
+    public static Icon AppIcon()
+    {
+        try
+        {
+            var asm = System.Reflection.Assembly.GetExecutingAssembly();
+            using (Stream st = asm.GetManifestResourceStream("TiuTiu.tiutiu.ico"))
+                if (st != null) return new Icon(st);
+        }
+        catch { }
+        return null;
+    }
+
     public static void Log(string t)
     {
         try { File.AppendAllText(LogPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + t + "\r\n"); }
@@ -162,11 +188,12 @@ class LoginForm : Form
     {
         Program.Log("LoginForm 构造");
         Text = "TiuTiu 登录";
+        try { Icon = Program.AppIcon(); } catch { }
         ClientSize = new Size(360, 466);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(14, 16, 19);
+        BackColor = C.Bg;
         ForeColor = Color.FromArgb(232, 234, 237);
 
         Panel logo = new Panel();
@@ -193,7 +220,7 @@ class LoginForm : Form
 
         Label sub = new Label();
         sub.Text = "电脑版 · 用 TiuTiu号 登录";
-        sub.ForeColor = Color.FromArgb(138, 144, 153);
+        sub.ForeColor = C.Sub;
         sub.AutoSize = true;
         sub.Location = new Point(104, 158);
         Controls.Add(sub);
@@ -201,7 +228,7 @@ class LoginForm : Form
         no.Location = new Point(34, 200);
         no.Size = new Size(292, 30);
         no.BorderStyle = BorderStyle.FixedSingle;
-        no.BackColor = Color.FromArgb(23, 26, 31);
+        no.BackColor = C.Card;
         no.ForeColor = Color.White;
         no.Font = new Font("Segoe UI", 11);
         Controls.Add(no);
@@ -210,7 +237,7 @@ class LoginForm : Form
         pwd.Location = new Point(34, 246);
         pwd.Size = new Size(292, 30);
         pwd.BorderStyle = BorderStyle.FixedSingle;
-        pwd.BackColor = Color.FromArgb(23, 26, 31);
+        pwd.BackColor = C.Card;
         pwd.ForeColor = Color.White;
         pwd.Font = new Font("Segoe UI", 11);
         pwd.UseSystemPasswordChar = true;
@@ -223,7 +250,7 @@ class LoginForm : Form
         go.Size = new Size(292, 40);
         go.FlatStyle = FlatStyle.Flat;
         go.FlatAppearance.BorderSize = 0;
-        go.BackColor = Color.FromArgb(10, 132, 255);
+        go.BackColor = C.Accent;
         go.ForeColor = Color.White;
         go.Font = new Font("Segoe UI", 11, FontStyle.Bold);
         go.Click += (s, e) => DoLogin();
@@ -236,8 +263,8 @@ class LoginForm : Form
         reg.FlatStyle = FlatStyle.Flat;
         reg.FlatAppearance.BorderSize = 1;
         reg.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 63);
-        reg.BackColor = Color.FromArgb(23, 26, 31);
-        reg.ForeColor = Color.FromArgb(10, 132, 255);
+        reg.BackColor = C.Card;
+        reg.ForeColor = C.Accent;
         reg.Click += (s2, e2) => { using (var f = new RegisterForm()) f.ShowDialog(this); };
         Controls.Add(reg);
 
@@ -255,7 +282,7 @@ class LoginForm : Form
     {
         Label l = new Label();
         l.Text = hint;
-        l.ForeColor = Color.FromArgb(110, 120, 135);
+        l.ForeColor = C.Sub;
         l.AutoSize = true;
         l.Location = new Point(x + 6, y + 6);
         l.BackColor = box.BackColor;
@@ -336,12 +363,13 @@ class RegisterForm : Form
     public RegisterForm()
     {
         Text = "注册 TiuTiu";
+        try { Icon = Program.AppIcon(); } catch { }
         ClientSize = new Size(400, 430);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        BackColor = Color.FromArgb(14, 16, 19);
+        BackColor = C.Bg;
         ForeColor = Color.FromArgb(232, 234, 237);
         Font = new Font("Microsoft YaHei UI", 9.5f);
 
@@ -382,7 +410,7 @@ class RegisterForm : Form
         go.Size = new Size(344, 38);
         go.FlatStyle = FlatStyle.Flat;
         go.FlatAppearance.BorderSize = 0;
-        go.BackColor = Color.FromArgb(10, 132, 255);
+        go.BackColor = C.Accent;
         go.ForeColor = Color.White;
         go.Font = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
         go.Click += (a, b) => DoRegister();
@@ -415,7 +443,7 @@ class RegisterForm : Form
 
         Label l = new Label();
         l.Text = hint;
-        l.ForeColor = Color.FromArgb(110, 120, 135);
+        l.ForeColor = C.Sub;
         l.AutoSize = true;
         l.Location = new Point(34, y + 6);
         l.BackColor = box.BackColor;
@@ -569,10 +597,11 @@ class MainForm : Form
     public MainForm()
     {
         Text = "TiuTiu";
+        try { Icon = Program.AppIcon(); } catch { }
         ClientSize = new Size(1000, 680);
         MinimumSize = new Size(820, 560);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(14, 16, 19);
+        BackColor = C.Bg;
         ForeColor = Color.FromArgb(232, 234, 237);
         Font = new Font("Microsoft YaHei UI", 9.5f);
 
@@ -604,7 +633,7 @@ class MainForm : Form
 
         Panel right = new Panel();
         right.Dock = DockStyle.Fill;
-        right.BackColor = Color.FromArgb(14, 16, 19);
+        right.BackColor = C.Bg;
         Controls.Add(right);
 
         head.Dock = DockStyle.Top;
@@ -617,7 +646,7 @@ class MainForm : Form
         title.AutoSize = true;
         head.Controls.Add(title);
 
-        sub.ForeColor = Color.FromArgb(138, 144, 153);
+        sub.ForeColor = C.Sub;
         sub.Font = new Font("Microsoft YaHei UI", 8.5f);
         sub.Location = new Point(18, 32);
         sub.AutoSize = true;
@@ -634,7 +663,7 @@ class MainForm : Form
         input.Location = new Point(16, 14);
         input.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
         input.Width = right.Width - 130;
-        input.BackColor = Color.FromArgb(31, 35, 42);
+        input.BackColor = C.Card2;
         input.ForeColor = Color.White;
         input.BorderStyle = BorderStyle.FixedSingle;
         input.Font = new Font("Microsoft YaHei UI", 10f);
@@ -645,6 +674,8 @@ class MainForm : Form
         bar.Controls.Add(input);
 
         send.Text = "发送";
+        send.FlatStyle = FlatStyle.Flat;
+        send.FlatAppearance.BorderSize = 0;
         send.Width = 84;
         send.Height = 38;
         send.Left = right.Width - 100;
@@ -662,7 +693,7 @@ class MainForm : Form
         msgs.FlowDirection = FlowDirection.TopDown;
         msgs.WrapContents = false;
         msgs.AutoScroll = true;
-        msgs.BackColor = Color.FromArgb(14, 16, 19);
+        msgs.BackColor = C.Bg;
         msgs.Padding = new Padding(12, 10, 12, 10);
         right.Controls.Add(msgs);
         msgs.BringToFront();
@@ -679,12 +710,12 @@ class MainForm : Form
         if (e.Index < 0 || e.Index >= list.Items.Count) return;
         ChatItem c = list.Items[e.Index] as ChatItem;
         bool sel = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-        using (SolidBrush bg = new SolidBrush(sel ? Color.FromArgb(27, 32, 40) : Color.FromArgb(18, 21, 26)))
+        using (SolidBrush bg = new SolidBrush(sel ? Color.FromArgb(31, 36, 44) : C.Side))
             e.Graphics.FillRectangle(bg, e.Bounds);
 
         Rectangle r = e.Bounds;
-        using (SolidBrush av = new SolidBrush(Color.FromArgb(38, 43, 51)))
-            e.Graphics.FillEllipse(av, r.Left + 12, r.Top + 12, 32, 32);
+        using (SolidBrush av = new SolidBrush(RoundPanel.ColorOf(c.Title)))
+            e.Graphics.FillEllipse(av, r.Left + 12, r.Top + 12, 34, 34);
         using (Font f = new Font("Microsoft YaHei UI", 10, FontStyle.Bold))
         using (SolidBrush b = new SolidBrush(Color.White))
         {
@@ -694,12 +725,12 @@ class MainForm : Form
         }
 
         using (Font f = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold))
-        using (SolidBrush b = new SolidBrush(Color.FromArgb(232, 234, 237)))
-            e.Graphics.DrawString(c.Title, f, b, r.Left + 54, r.Top + 8);
+        using (SolidBrush b = new SolidBrush(C.Text))
+            e.Graphics.DrawString(c.Title, f, b, r.Left + 56, r.Top + 9);
 
         using (Font f = new Font("Microsoft YaHei UI", 8.5f))
-        using (SolidBrush b = new SolidBrush(Color.FromArgb(138, 144, 153)))
-            e.Graphics.DrawString(c.Preview, f, b, r.Left + 54, r.Top + 30);
+        using (SolidBrush b = new SolidBrush(C.Sub))
+            e.Graphics.DrawString(c.Preview, f, b, r.Left + 56, r.Top + 31);
 
         using (Font f = new Font("Microsoft YaHei UI", 8f))
         using (SolidBrush b = new SolidBrush(Color.FromArgb(92, 98, 107)))
@@ -839,24 +870,50 @@ class MainForm : Form
         row.MaximumSize = new Size(msgs.Width - 40, 0);
         row.Margin = new Padding(0, 4, 0, 4);
 
-        Label lbl = new Label();
-        lbl.AutoSize = true;
-        lbl.MaximumSize = new Size(520, 0);
         string t = Api.S(m, "type");
-        lbl.Text = t == "image" ? "[图片]" : t == "sticker" ? "[表情]"
+        string body = t == "image" ? "[图片]" : t == "sticker" ? "[表情]"
             : t == "file" ? "[文件] " + Api.S(m, "content") : Api.S(m, "content");
-        lbl.Font = new Font("Microsoft YaHei UI", 10f);
-        lbl.ForeColor = mine ? Color.White : Color.FromArgb(232, 234, 237);
-        lbl.BackColor = mine ? Color.FromArgb(10, 132, 255) : Color.FromArgb(35, 40, 48);
-        lbl.Padding = new Padding(11, 8, 11, 8);
 
-        string prefix = "";
+        Label txt = new Label();
+        txt.AutoSize = true;
+        txt.MaximumSize = new Size(480, 0);
+        txt.Text = body;
+        txt.Font = new Font("Microsoft YaHei UI", 10f);
+        txt.ForeColor = mine ? Color.White : C.Text;
+        txt.BackColor = Color.Transparent;
+        txt.Padding = new Padding(12, 8, 12, 8);
+
+        RoundPanel bubble = new RoundPanel();
+        bubble.Radius = 12;
+        bubble.Fill = mine ? C.Mine : C.Other;
+        bubble.AutoSize = true;
+        bubble.Padding = new Padding(1);
+        bubble.Controls.Add(txt);
+        bubble.Size = txt.Size;
+
+        row.Controls.Add(bubble);
+        row.Size = bubble.Size;
+        row.Margin = mine ? new Padding(0, 4, 0, 4) : new Padding(0, 4, 0, 4);
+
         if (!mine && curTitle.Length > 0 && sub.Text.EndsWith("人"))
-            prefix = (string.IsNullOrEmpty(who) ? "成员" : who) + "\r\n";
-        if (prefix.Length > 0) lbl.Text = prefix + lbl.Text;
+        {
+            Label nm = new Label();
+            nm.Text = string.IsNullOrEmpty(who) ? "成员" : who;
+            nm.AutoSize = true;
+            nm.Font = new Font("Microsoft YaHei UI", 8f);
+            nm.ForeColor = C.Sub;
+            nm.Margin = new Padding(2, 2, 0, 0);
+            FlowLayoutPanel box = new FlowLayoutPanel();
+            box.FlowDirection = FlowDirection.TopDown;
+            box.WrapContents = false;
+            box.AutoSize = true;
+            box.Controls.Add(nm);
+            box.Controls.Add(bubble);
+            row.Controls.Clear();
+            row.Controls.Add(box);
+            row.Size = box.Size;
+        }
 
-        row.Controls.Add(lbl);
-        row.Size = lbl.Size;
         msgs.Controls.Add(row);
     }
 
@@ -897,5 +954,63 @@ class MainForm : Form
     {
         if (Application.OpenForms.Count == 0) Application.Exit();
         base.OnFormClosed(e);
+    }
+}
+
+/// 圆角容器
+class RoundPanel : Panel
+{
+    public int Radius = 12;
+    public Color Fill = Color.FromArgb(35, 40, 48);
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+        using (var path = Rounded(r, Radius))
+        using (var b = new SolidBrush(Fill))
+            e.Graphics.FillPath(b, path);
+        base.OnPaint(e);
+    }
+
+    public static System.Drawing.Drawing2D.GraphicsPath Rounded(Rectangle r, int radius)
+    {
+        var path = new System.Drawing.Drawing2D.GraphicsPath();
+        int d = radius * 2;
+        if (d <= 0) { path.AddRectangle(r); return path; }
+        path.AddArc(r.X, r.Y, d, d, 180, 90);
+        path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    public static Color ColorOf(string name)
+    {
+        int h = 0;
+        if (name != null) foreach (char c in name) h = (h * 31 + c) & 0x7fffffff;
+        Color[] pal = {
+            Color.FromArgb(64, 132, 220), Color.FromArgb(72, 176, 140),
+            Color.FromArgb(196, 120, 90), Color.FromArgb(150, 118, 214),
+            Color.FromArgb(210, 140, 90), Color.FromArgb(90, 160, 210)
+        };
+        return pal[h % pal.Length];
+    }
+}
+
+/// 圆角按钮
+class RoundButton : Button
+{
+    public int Radius = 16;
+    public Color Fill = Color.FromArgb(10, 132, 255);
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+        using (var path = RoundPanel.Rounded(r, Radius))
+        using (var b = new SolidBrush(Fill))
+            e.Graphics.FillPath(b, path);
+        TextRenderer.DrawText(e.Graphics, Text, Font, r, ForeColor,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 }
