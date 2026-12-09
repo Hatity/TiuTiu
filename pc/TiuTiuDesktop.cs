@@ -40,7 +40,7 @@ static class Api
     {
         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Base + path);
         req.Method = method;
-        req.Timeout = 20000;
+        req.Timeout = 25000;
         req.UserAgent = "TiuTiu-PC";
         req.ContentType = "application/json";
         if (!string.IsNullOrEmpty(Token)) req.Headers["Authorization"] = "Bearer " + Token;
@@ -66,7 +66,7 @@ static class Api
                 using (StreamReader r = new StreamReader(ex.Response.GetResponseStream(), Encoding.UTF8))
                     text = r.ReadToEnd();
             else
-                throw new Exception("连不上服务器");
+                throw new Exception("连不上服务器，请检查网络（" + ex.Message + "）");
         }
 
         Dictionary<string, object> o = Js.Deserialize<Dictionary<string, object>>(text);
@@ -86,7 +86,7 @@ static class Api
     {
         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Base + path);
         req.Method = "GET";
-        req.Timeout = 20000;
+        req.Timeout = 25000;
         req.UserAgent = "TiuTiu-PC";
         if (!string.IsNullOrEmpty(Token)) req.Headers["Authorization"] = "Bearer " + Token;
         string text;
@@ -155,6 +155,15 @@ static class Program
         try
         {
             Log("==== 启动 ====");
+            try
+            {
+                ServicePointManager.SecurityProtocol =
+                    (SecurityProtocolType)3072 | (SecurityProtocolType)768 | SecurityProtocolType.Tls;
+                ServicePointManager.Expect100Continue = false;
+                ServicePointManager.DefaultConnectionLimit = 12;
+                Log("TLS: " + ServicePointManager.SecurityProtocol);
+            }
+            catch (Exception tex) { Log("TLS 设置失败: " + tex.Message); }
             Log("OS: " + Environment.OSVersion + " / CLR: " + Environment.Version);
             Log("exe: " + Application.ExecutablePath);
             Application.EnableVisualStyles();
@@ -180,119 +189,160 @@ static class Program
 
 class LoginForm : Form
 {
+    RoundPanel card = new RoundPanel();
     TextBox no = new TextBox();
     TextBox pwd = new TextBox();
     Label msg = new Label();
+    Label hintNo = new Label();
+    Label hintPwd = new Label();
+
+    const int W = 460, H = 374;
 
     public LoginForm()
     {
-        Program.Log("LoginForm 构造");
-        Text = "TiuTiu 登录";
+        Text = "TiuTiu";
         try { Icon = Program.AppIcon(); } catch { }
-        ClientSize = new Size(360, 466);
+        ClientSize = new Size(W, H);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = C.Bg;
-        ForeColor = Color.FromArgb(232, 234, 237);
+        ForeColor = C.Text;
+        Font = new Font("Microsoft YaHei UI", 9.5f);
+        Program.Log("LoginForm 构造");
 
+        // 左边大图标
         Panel logo = new Panel();
-        logo.Size = new Size(64, 64);
-        logo.Location = new Point((360 - 64) / 2, 46);
-        logo.BackColor = Color.Black;
-        logo.Paint += (s, e) =>
+        logo.Size = new Size(76, 76);
+        logo.Location = new Point(30, 40);
+        logo.BackColor = C.Bg;
+        logo.Paint += (a, e) =>
         {
-            using (Font f = new Font("Segoe UI", 32, FontStyle.Bold))
-            using (SolidBrush b = new SolidBrush(Color.White))
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path = RoundPanel.Rounded(new Rectangle(0, 0, 75, 75), 18))
+            using (var b = new SolidBrush(Color.FromArgb(6, 7, 9)))
+                e.Graphics.FillPath(b, path);
+            using (Font f = new Font("Segoe UI", 40, FontStyle.Bold))
+            using (Brush b = new SolidBrush(Color.White))
             {
                 SizeF sz = e.Graphics.MeasureString("T", f);
-                e.Graphics.DrawString("T", f, b, (64 - sz.Width) / 2, (64 - sz.Height) / 2 + 2);
+                e.Graphics.DrawString("T", f, b, (76 - sz.Width) / 2, (76 - sz.Height) / 2 + 4);
             }
         };
         Controls.Add(logo);
 
         Label title = new Label();
         title.Text = "TiuTiu";
-        title.Font = new Font("Segoe UI", 20, FontStyle.Bold);
+        title.Font = new Font("Microsoft YaHei UI", 21, FontStyle.Bold);
+        title.ForeColor = C.Text;
         title.AutoSize = true;
-        title.Location = new Point(140, 122);
+        title.Location = new Point(122, 46);
         Controls.Add(title);
 
         Label sub = new Label();
-        sub.Text = "电脑版 · 用 TiuTiu号 登录";
+        sub.Text = "轻一点，聊得近一点";
         sub.ForeColor = C.Sub;
         sub.AutoSize = true;
-        sub.Location = new Point(104, 158);
+        sub.Font = new Font("Microsoft YaHei UI", 9f);
+        sub.Location = new Point(124, 84);
         Controls.Add(sub);
 
-        no.Location = new Point(34, 200);
-        no.Size = new Size(292, 30);
-        no.BorderStyle = BorderStyle.FixedSingle;
-        no.BackColor = C.Card;
-        no.ForeColor = Color.White;
-        no.Font = new Font("Segoe UI", 11);
-        Controls.Add(no);
-        AddHint(no, "TiuTiu号（如 0 或 #0）", 34, 196);
+        // 右侧两行输入（扁平）
+        RoundPanel card = new RoundPanel();
+        card.Size = new Size(400, 100);
+        card.Location = new Point(30, 130);
+        card.Radius = 14;
+        card.Fill = C.Card;
+        Controls.Add(card);
 
-        pwd.Location = new Point(34, 246);
-        pwd.Size = new Size(292, 30);
-        pwd.BorderStyle = BorderStyle.FixedSingle;
-        pwd.BackColor = C.Card;
-        pwd.ForeColor = Color.White;
-        pwd.Font = new Font("Segoe UI", 11);
+        MakeInput(card, no, hintNo, "TiuTiu号", 12);
+        MakeInput(card, pwd, hintPwd, "密码", 54);
         pwd.UseSystemPasswordChar = true;
-        Controls.Add(pwd);
-        AddHint(pwd, "密码", 34, 242);
 
-        Button go = new Button();
+        Panel line = new Panel();
+        line.BackColor = C.Line;
+        line.Location = new Point(14, 50);
+        line.Size = new Size(372, 1);
+        card.Controls.Add(line);
+
+        RoundButton go = new RoundButton();
         go.Text = "登 录";
-        go.Location = new Point(34, 292);
-        go.Size = new Size(292, 40);
-        go.FlatStyle = FlatStyle.Flat;
-        go.FlatAppearance.BorderSize = 0;
-        go.BackColor = C.Accent;
+        go.Size = new Size(400, 40);
+        go.Location = new Point(30, 240);
+        go.Radius = 12;
+        go.Fill = C.Accent;
         go.ForeColor = Color.White;
-        go.Font = new Font("Segoe UI", 11, FontStyle.Bold);
-        go.Click += (s, e) => DoLogin();
+        go.Font = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+        go.Click += (a, e) => DoLogin();
         Controls.Add(go);
 
-        Button reg = new Button();
-        reg.Text = "注册账号";
-        reg.Location = new Point(34, 338);
-        reg.Size = new Size(292, 30);
-        reg.FlatStyle = FlatStyle.Flat;
-        reg.FlatAppearance.BorderSize = 1;
-        reg.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 63);
-        reg.BackColor = C.Card;
-        reg.ForeColor = C.Accent;
-        reg.Click += (s2, e2) => { using (var f = new RegisterForm()) f.ShowDialog(this); };
-        Controls.Add(reg);
-
-        msg.ForeColor = Color.FromArgb(240, 68, 56);
         msg.AutoSize = false;
         msg.TextAlign = ContentAlignment.MiddleCenter;
-        msg.Location = new Point(24, 424);
-        msg.Size = new Size(312, 26);
+        msg.ForeColor = Color.FromArgb(240, 68, 56);
+        msg.Font = new Font("Microsoft YaHei UI", 8.5f);
+        msg.Location = new Point(30, 284);
+        msg.Size = new Size(400, 20);
         Controls.Add(msg);
 
+        // 底部链接一行
+        Label regLink = new Label();
+        regLink.Text = "注册账号";
+        regLink.ForeColor = C.Accent;
+        regLink.AutoSize = true;
+        regLink.Cursor = Cursors.Hand;
+        regLink.Font = new Font("Microsoft YaHei UI", 8.5f);
+        regLink.Location = new Point(30, 310);
+        regLink.Click += (a, e) => { using (var f = new RegisterForm()) f.ShowDialog(this); };
+        Controls.Add(regLink);
+
+        Label helpLink = new Label();
+        helpLink.Text = "忘记密码";
+        helpLink.ForeColor = C.Accent;
+        helpLink.AutoSize = true;
+        helpLink.Cursor = Cursors.Hand;
+        helpLink.Font = new Font("Microsoft YaHei UI", 8.5f);
+        helpLink.Location = new Point(378, 310);
+        helpLink.Click += (a, e) => System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo(Api.Base + "/") { UseShellExecute = true });
+        Controls.Add(helpLink);
+
+        Label agree = new Label();
+        agree.Text = "登录即表示同意用户协议 · 账号由管理员或邮箱注册开通";
+        agree.ForeColor = Color.FromArgb(104, 112, 124);
+        agree.AutoSize = false;
+        agree.TextAlign = ContentAlignment.MiddleCenter;
+        agree.Font = new Font("Microsoft YaHei UI", 8f);
+        agree.Size = new Size(400, 18);
+        agree.Location = new Point(30, 336);
+        Controls.Add(agree);
+
         AcceptButton = go;
+        no.Focus();
     }
 
-    void AddHint(TextBox box, string hint, int x, int y)
+    void MakeInput(RoundPanel parent, TextBox box, Label hint, string text, int top)
     {
-        Label l = new Label();
-        l.Text = hint;
-        l.ForeColor = C.Sub;
-        l.AutoSize = true;
-        l.Location = new Point(x + 6, y + 6);
-        l.BackColor = box.BackColor;
-        l.Cursor = Cursors.IBeam;
-        l.Click += (s, e) => box.Focus();
-        box.TextChanged += (s, e) => l.Visible = box.Text.Length == 0;
-        box.GotFocus += (s, e) => l.Visible = box.Text.Length == 0;
-        box.LostFocus += (s, e) => l.Visible = box.Text.Length == 0;
-        Controls.Add(l);
-        l.BringToFront();
+        box.Location = new Point(18, top + 2);
+        box.Size = new Size(360, 24);
+        box.BorderStyle = BorderStyle.None;
+        box.BackColor = C.Card;
+        box.ForeColor = C.Text;
+        box.Font = new Font("Microsoft YaHei UI", 10.5f);
+        parent.Controls.Add(box);
+
+        hint.Text = text;
+        hint.ForeColor = Color.FromArgb(110, 118, 130);
+        hint.AutoSize = true;
+        hint.BackColor = C.Card;
+        hint.Font = new Font("Microsoft YaHei UI", 10f);
+        hint.Location = new Point(20, top + 4);
+        hint.Cursor = Cursors.IBeam;
+        hint.Click += (a, e) => box.Focus();
+        box.TextChanged += (a, e) => hint.Visible = box.Text.Length == 0;
+        box.GotFocus += (a, e) => hint.Visible = box.Text.Length == 0;
+        box.LostFocus += (a, e) => hint.Visible = box.Text.Length == 0;
+        parent.Controls.Add(hint);
+        hint.BringToFront();
     }
 
     void DoLogin()
@@ -300,6 +350,7 @@ class LoginForm : Form
         string u = no.Text.Trim();
         string p = pwd.Text;
         if (u.Length == 0 || p.Length == 0) { msg.Text = "请填 TiuTiu号 和密码"; return; }
+        msg.ForeColor = C.Sub;
         msg.Text = "登录中…";
         Cursor = Cursors.WaitCursor;
         ThreadPool.QueueUserWorkItem(_ =>
@@ -315,6 +366,7 @@ class LoginForm : Form
                 object uo;
                 if (d != null && d.TryGetValue("user", out uo)) user = uo as Dictionary<string, object>;
                 Api.Me = user;
+                Program.Log("登录成功 #" + Api.S(user, "no"));
                 Invoke((Action)(() =>
                 {
                     Cursor = Cursors.Default;
@@ -324,7 +376,13 @@ class LoginForm : Form
             }
             catch (Exception ex)
             {
-                Invoke((Action)(() => { Cursor = Cursors.Default; msg.Text = ex.Message; }));
+                Program.Log("登录失败: " + ex.Message);
+                Invoke((Action)(() =>
+                {
+                    Cursor = Cursors.Default;
+                    msg.ForeColor = Color.FromArgb(240, 68, 56);
+                    msg.Text = ex.Message;
+                }));
             }
         });
     }
