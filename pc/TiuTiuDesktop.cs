@@ -106,12 +106,49 @@ static class Api
 
 static class Program
 {
+    public static string LogPath
+    {
+        get
+        {
+            string d = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TiuTiu");
+            Directory.CreateDirectory(d);
+            return Path.Combine(d, "startup.log");
+        }
+    }
+
+    public static void Log(string t)
+    {
+        try { File.AppendAllText(LogPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + t + "\r\n"); }
+        catch { }
+    }
+
     [STAThread]
     static void Main()
     {
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new LoginForm());
+        try
+        {
+            Log("==== 启动 ====");
+            Log("OS: " + Environment.OSVersion + " / CLR: " + Environment.Version);
+            Log("exe: " + Application.ExecutablePath);
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Log("准备显示登录窗口");
+            Application.Run(new LoginForm());
+            Log("正常退出");
+        }
+        catch (Exception ex)
+        {
+            Log("崩溃: " + ex);
+            try
+            {
+                MessageBox.Show(
+                    "TiuTiu 启动失败：\n\n" + ex.GetType().Name + "\n" + ex.Message +
+                    "\n\n详细信息已写入：\n" + LogPath,
+                    "TiuTiu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch { }
+        }
     }
 }
 
@@ -123,8 +160,9 @@ class LoginForm : Form
 
     public LoginForm()
     {
+        Program.Log("LoginForm 构造");
         Text = "TiuTiu 登录";
-        ClientSize = new Size(360, 380);
+        ClientSize = new Size(360, 466);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -191,10 +229,22 @@ class LoginForm : Form
         go.Click += (s, e) => DoLogin();
         Controls.Add(go);
 
+        Button reg = new Button();
+        reg.Text = "注册账号";
+        reg.Location = new Point(34, 338);
+        reg.Size = new Size(292, 30);
+        reg.FlatStyle = FlatStyle.Flat;
+        reg.FlatAppearance.BorderSize = 1;
+        reg.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 63);
+        reg.BackColor = Color.FromArgb(23, 26, 31);
+        reg.ForeColor = Color.FromArgb(10, 132, 255);
+        reg.Click += (s2, e2) => { using (var f = new RegisterForm()) f.ShowDialog(this); };
+        Controls.Add(reg);
+
         msg.ForeColor = Color.FromArgb(240, 68, 56);
         msg.AutoSize = false;
         msg.TextAlign = ContentAlignment.MiddleCenter;
-        msg.Location = new Point(24, 338);
+        msg.Location = new Point(24, 424);
         msg.Size = new Size(312, 26);
         Controls.Add(msg);
 
@@ -268,6 +318,235 @@ class ChatItem
     public string Preview = "";
     public string Time = "";
     public override string ToString() { return Title; }
+}
+
+
+
+class RegisterForm : Form
+{
+    TextBox mail = new TextBox();
+    TextBox code = new TextBox();
+    TextBox name = new TextBox();
+    TextBox pwd = new TextBox();
+    Label msg = new Label();
+    Button sendBtn = new Button();
+    int cooldown = 0;
+    System.Windows.Forms.Timer cd = new System.Windows.Forms.Timer();
+
+    public RegisterForm()
+    {
+        Text = "注册 TiuTiu";
+        ClientSize = new Size(400, 430);
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterParent;
+        BackColor = Color.FromArgb(14, 16, 19);
+        ForeColor = Color.FromArgb(232, 234, 237);
+        Font = new Font("Microsoft YaHei UI", 9.5f);
+
+        Label t = new Label();
+        t.Text = "注册账号";
+        t.Font = new Font("Microsoft YaHei UI", 15, FontStyle.Bold);
+        t.AutoSize = true;
+        t.Location = new Point(28, 22);
+        Controls.Add(t);
+
+        Label s = new Label();
+        s.Text = "需要邮箱验证码，注册后会告诉你 TiuTiu号";
+        s.ForeColor = Color.FromArgb(138, 144, 153);
+        s.AutoSize = true;
+        s.Location = new Point(28, 56);
+        Controls.Add(s);
+
+        MakeField(mail, "邮箱地址", 92);
+        MakeField(code, "6 位验证码", 140, 210);
+
+        sendBtn.Text = "获取验证码";
+        sendBtn.Location = new Point(250, 138);
+        sendBtn.Size = new Size(122, 30);
+        sendBtn.FlatStyle = FlatStyle.Flat;
+        sendBtn.FlatAppearance.BorderSize = 0;
+        sendBtn.BackColor = Color.FromArgb(31, 35, 42);
+        sendBtn.ForeColor = Color.FromArgb(10, 132, 255);
+        sendBtn.Click += (a, b) => SendCode();
+        Controls.Add(sendBtn);
+
+        MakeField(name, "名字（2-32 字，可重复）", 188);
+        MakeField(pwd, "密码（至少 6 位）", 236);
+        pwd.UseSystemPasswordChar = true;
+
+        Button go = new Button();
+        go.Text = "注 册";
+        go.Location = new Point(28, 292);
+        go.Size = new Size(344, 38);
+        go.FlatStyle = FlatStyle.Flat;
+        go.FlatAppearance.BorderSize = 0;
+        go.BackColor = Color.FromArgb(10, 132, 255);
+        go.ForeColor = Color.White;
+        go.Font = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
+        go.Click += (a, b) => DoRegister();
+        Controls.Add(go);
+
+        msg.Location = new Point(28, 342);
+        msg.Size = new Size(344, 60);
+        msg.TextAlign = ContentAlignment.TopCenter;
+        msg.ForeColor = Color.FromArgb(240, 68, 56);
+        Controls.Add(msg);
+
+        cd.Interval = 1000;
+        cd.Tick += (a, b) =>
+        {
+            cooldown--;
+            if (cooldown <= 0) { cd.Stop(); sendBtn.Enabled = true; sendBtn.Text = "重新获取"; return; }
+            sendBtn.Text = cooldown + "s";
+        };
+    }
+
+    void MakeField(TextBox box, string hint, int y, int width = 344)
+    {
+        box.Location = new Point(28, y);
+        box.Size = new Size(width, 30);
+        box.BorderStyle = BorderStyle.FixedSingle;
+        box.BackColor = Color.FromArgb(23, 26, 31);
+        box.ForeColor = Color.White;
+        box.Font = new Font("Microsoft YaHei UI", 10f);
+        Controls.Add(box);
+
+        Label l = new Label();
+        l.Text = hint;
+        l.ForeColor = Color.FromArgb(110, 120, 135);
+        l.AutoSize = true;
+        l.Location = new Point(34, y + 6);
+        l.BackColor = box.BackColor;
+        l.Cursor = Cursors.IBeam;
+        l.Click += (s, e) => box.Focus();
+        box.TextChanged += (s, e) => l.Visible = box.Text.Length == 0;
+        box.GotFocus += (s, e) => l.Visible = box.Text.Length == 0;
+        box.LostFocus += (s, e) => l.Visible = box.Text.Length == 0;
+        Controls.Add(l);
+        l.BringToFront();
+    }
+
+    void SendCode()
+    {
+        string m = mail.Text.Trim();
+        if (m.Length == 0) { msg.Text = "请先填邮箱"; return; }
+        sendBtn.Enabled = false;
+        sendBtn.Text = "发送中…";
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                var body = new Dictionary<string, object> { { "email", m } };
+                Api.Call("/api/auth/email/request", "POST", body);
+                Invoke((Action)(() =>
+                {
+                    msg.ForeColor = Color.FromArgb(10, 132, 255);
+                    msg.Text = "验证码已发送，请查收邮箱";
+                    cooldown = 60;
+                    cd.Start();
+                }));
+            }
+            catch (Exception ex)
+            {
+                Invoke((Action)(() =>
+                {
+                    msg.ForeColor = Color.FromArgb(240, 68, 56);
+                    msg.Text = ex.Message;
+                    sendBtn.Enabled = true;
+                    sendBtn.Text = "获取验证码";
+                }));
+            }
+        });
+    }
+
+    void DoRegister()
+    {
+        string m = mail.Text.Trim();
+        string c = code.Text.Trim();
+        string n = name.Text.Trim();
+        string p = pwd.Text;
+        if (m.Length == 0 || c.Length == 0 || n.Length == 0 || p.Length == 0)
+        {
+            msg.ForeColor = Color.FromArgb(240, 68, 56);
+            msg.Text = "四项都要填";
+            return;
+        }
+        msg.ForeColor = Color.FromArgb(138, 144, 153);
+        msg.Text = "注册中…";
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                var body = new Dictionary<string, object> {
+                    { "email", m }, { "code", c }, { "name", n }, { "password", p }
+                };
+                var d = Api.Call("/api/auth/email/register", "POST", body);
+                string token = Api.S(d, "token");
+                var user = new Dictionary<string, object>();
+                object uo;
+                if (d != null && d.TryGetValue("user", out uo)) user = uo as Dictionary<string, object>;
+
+                Invoke((Action)(() =>
+                {
+                    MessageBox.Show(
+                        "注册成功！\n\n你的 TiuTiu号是  #" + Api.S(user, "no") +
+                        "\n\n请记住，登录要用它。",
+                        "TiuTiu", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Api.Token = token;
+                    Api.Me = user;
+                    Close();
+                    new MainForm().Show();
+                    foreach (Form f in Application.OpenForms)
+                        if (f is LoginForm) { f.Hide(); break; }
+                }));
+            }
+            catch (Exception ex)
+            {
+                Invoke((Action)(() =>
+                {
+                    msg.ForeColor = Color.FromArgb(240, 68, 56);
+                    msg.Text = ex.Message;
+                }));
+            }
+        });
+    }
+}
+
+
+
+static class UpdateCheck
+{
+    public const string Version = "2.0.1";
+
+    public static void Check(Form owner)
+    {
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                WebClient wc = new WebClient();
+                wc.Headers["User-Agent"] = "TiuTiu-PC";
+                string json = wc.DownloadString(Api.Base + "/download/exe.json");
+                var js = new JavaScriptSerializer();
+                var o = js.Deserialize<Dictionary<string, object>>(json);
+                string remote = o != null && o.ContainsKey("version") ? o["version"].ToString() : "";
+                if (remote.Length == 0 || remote == Version) return;
+
+                owner.BeginInvoke((Action)(() =>
+                {
+                    DialogResult r = MessageBox.Show(
+                        "发现新版本 " + remote + "（当前 " + Version + "）\n\n要现在下载吗？",
+                        "TiuTiu 更新", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                    if (r == DialogResult.Yes)
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                            Api.Base + "/download/TiuTiu.exe") { UseShellExecute = true });
+                }));
+            }
+            catch { }
+        });
+    }
 }
 
 class MainForm : Form
@@ -392,7 +671,7 @@ class MainForm : Form
         timer.Tick += (s, e) => Poll();
         timer.Start();
 
-        Shown += (s, e) => LoadChats(true);
+        Shown += (s, e) => { LoadChats(true); UpdateCheck.Check(this); };
     }
 
     void List_DrawItem(object sender, DrawItemEventArgs e)
