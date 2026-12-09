@@ -196,7 +196,7 @@ class LoginForm : Form
     Label hintNo = new Label();
     Label hintPwd = new Label();
 
-    const int W = 460, H = 374;
+    const int W = 620, H = 500;
 
     public LoginForm()
     {
@@ -208,90 +208,85 @@ class LoginForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = C.Bg;
         ForeColor = C.Text;
-        Font = new Font("Microsoft YaHei UI", 9.5f);
-        Program.Log("LoginForm 构造");
+        Font = new Font("Microsoft YaHei UI", 10f);
 
-        // 左边大图标
         Panel logo = new Panel();
-        logo.Size = new Size(76, 76);
-        logo.Location = new Point(30, 40);
+        logo.Size = new Size(104, 104);
+        logo.Location = new Point(40, 52);
         logo.BackColor = C.Bg;
         logo.Paint += (a, e) =>
         {
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using (var path = RoundPanel.Rounded(new Rectangle(0, 0, 75, 75), 18))
+            using (var path = RoundPanel.Rounded(new Rectangle(0, 0, 103, 103), 24))
             using (var b = new SolidBrush(Color.FromArgb(6, 7, 9)))
                 e.Graphics.FillPath(b, path);
-            using (Font f = new Font("Segoe UI", 40, FontStyle.Bold))
+            using (Font f = new Font("Segoe UI", 56, FontStyle.Bold))
             using (Brush b = new SolidBrush(Color.White))
             {
                 SizeF sz = e.Graphics.MeasureString("T", f);
-                e.Graphics.DrawString("T", f, b, (76 - sz.Width) / 2, (76 - sz.Height) / 2 + 4);
+                e.Graphics.DrawString("T", f, b, (104 - sz.Width) / 2, (104 - sz.Height) / 2 + 6);
             }
         };
         Controls.Add(logo);
 
         Label title = new Label();
         title.Text = "TiuTiu";
-        title.Font = new Font("Microsoft YaHei UI", 21, FontStyle.Bold);
+        title.Font = new Font("Microsoft YaHei UI", 30, FontStyle.Bold);
         title.ForeColor = C.Text;
         title.AutoSize = true;
-        title.Location = new Point(122, 46);
+        title.Location = new Point(168, 58);
         Controls.Add(title);
 
         Label sub = new Label();
         sub.Text = "轻一点，聊得近一点";
         sub.ForeColor = C.Sub;
         sub.AutoSize = true;
-        sub.Font = new Font("Microsoft YaHei UI", 9f);
-        sub.Location = new Point(124, 84);
+        sub.Font = new Font("Microsoft YaHei UI", 11f);
+        sub.Location = new Point(172, 116);
         Controls.Add(sub);
 
-        // 右侧两行输入（扁平）
-        RoundPanel card = new RoundPanel();
-        card.Size = new Size(400, 100);
-        card.Location = new Point(30, 130);
-        card.Radius = 14;
+        card.Size = new Size(540, 138);
+        card.Location = new Point(40, 186);
+        card.Radius = 18;
         card.Fill = C.Card;
         Controls.Add(card);
 
-        MakeInput(card, no, hintNo, "TiuTiu号", 12);
-        MakeInput(card, pwd, hintPwd, "密码", 54);
+        MakeInput(card, no, hintNo, "TiuTiu号", 16);
+        MakeInput(card, pwd, hintPwd, "密码", 72);
         pwd.UseSystemPasswordChar = true;
 
         Panel line = new Panel();
         line.BackColor = C.Line;
-        line.Location = new Point(14, 50);
-        line.Size = new Size(372, 1);
+        line.Location = new Point(20, 68);
+        line.Size = new Size(500, 1);
         card.Controls.Add(line);
 
         RoundButton go = new RoundButton();
         go.Text = "登 录";
-        go.Size = new Size(400, 40);
-        go.Location = new Point(30, 240);
-        go.Radius = 12;
+        go.Size = new Size(540, 54);
+        go.Location = new Point(40, 344);
+        go.Radius = 16;
         go.Fill = C.Accent;
         go.ForeColor = Color.White;
-        go.Font = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+        go.Font = new Font("Microsoft YaHei UI", 12.5f, FontStyle.Bold);
         go.Click += (a, e) => DoLogin();
         Controls.Add(go);
 
         msg.AutoSize = false;
         msg.TextAlign = ContentAlignment.MiddleCenter;
         msg.ForeColor = Color.FromArgb(240, 68, 56);
-        msg.Font = new Font("Microsoft YaHei UI", 8.5f);
-        msg.Location = new Point(30, 284);
-        msg.Size = new Size(400, 20);
+        msg.Font = new Font("Microsoft YaHei UI", 9f);
+        msg.Location = new Point(40, 404);
+        msg.Size = new Size(540, 22);
         Controls.Add(msg);
 
-        // 底部链接一行
         Label regLink = new Label();
         regLink.Text = "注册账号";
         regLink.ForeColor = C.Accent;
         regLink.AutoSize = true;
         regLink.Cursor = Cursors.Hand;
-        regLink.Font = new Font("Microsoft YaHei UI", 8.5f);
-        regLink.Location = new Point(30, 310);
+        regLink.Font = new Font("Microsoft YaHei UI", 9.5f);
+        regLink.Location = new Point(40, 436);
         regLink.Click += (a, e) => { using (var f = new RegisterForm()) f.ShowDialog(this); };
         Controls.Add(regLink);
 
@@ -300,8 +295,8 @@ class LoginForm : Form
         helpLink.ForeColor = C.Accent;
         helpLink.AutoSize = true;
         helpLink.Cursor = Cursors.Hand;
-        helpLink.Font = new Font("Microsoft YaHei UI", 8.5f);
-        helpLink.Location = new Point(378, 310);
+        helpLink.Font = new Font("Microsoft YaHei UI", 9.5f);
+        helpLink.Location = new Point(508, 436);
         helpLink.Click += (a, e) => System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo(Api.Base + "/") { UseShellExecute = true });
         Controls.Add(helpLink);
@@ -311,9 +306,9 @@ class LoginForm : Form
         agree.ForeColor = Color.FromArgb(104, 112, 124);
         agree.AutoSize = false;
         agree.TextAlign = ContentAlignment.MiddleCenter;
-        agree.Font = new Font("Microsoft YaHei UI", 8f);
-        agree.Size = new Size(400, 18);
-        agree.Location = new Point(30, 336);
+        agree.Font = new Font("Microsoft YaHei UI", 8.5f);
+        agree.Size = new Size(540, 20);
+        agree.Location = new Point(40, 462);
         Controls.Add(agree);
 
         AcceptButton = go;
@@ -322,20 +317,20 @@ class LoginForm : Form
 
     void MakeInput(RoundPanel parent, TextBox box, Label hint, string text, int top)
     {
-        box.Location = new Point(18, top + 2);
-        box.Size = new Size(360, 24);
+        box.Location = new Point(22, top + 4);
+        box.Size = new Size(496, 28);
         box.BorderStyle = BorderStyle.None;
         box.BackColor = C.Card;
         box.ForeColor = C.Text;
-        box.Font = new Font("Microsoft YaHei UI", 10.5f);
+        box.Font = new Font("Microsoft YaHei UI", 12.5f);
         parent.Controls.Add(box);
 
         hint.Text = text;
         hint.ForeColor = Color.FromArgb(110, 118, 130);
         hint.AutoSize = true;
         hint.BackColor = C.Card;
-        hint.Font = new Font("Microsoft YaHei UI", 10f);
-        hint.Location = new Point(20, top + 4);
+        hint.Font = new Font("Microsoft YaHei UI", 12f);
+        hint.Location = new Point(24, top + 5);
         hint.Cursor = Cursors.IBeam;
         hint.Click += (a, e) => box.Focus();
         box.TextChanged += (a, e) => hint.Visible = box.Text.Length == 0;
