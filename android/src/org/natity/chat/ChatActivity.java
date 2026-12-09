@@ -664,14 +664,31 @@ public class ChatActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        openedChatId = chatId;
+        Notifier.clear(this, chatId);
         running = true;
         poll.post(this::pollNew);
+        if (list != null) scrollBottom();
     }
 
     @Override protected void onPause() {
         super.onPause();
         running = false;
         poll.removeCallbacksAndMessages(null);
+    }
+
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        int newId = intent.getIntExtra("chat_id", 0);
+        if (newId != 0 && newId != chatId) {
+            finish();
+            startActivity(intent);
+            return;
+        }
+        Notifier.clear(this, chatId);
+        loadInitial();
+        scrollBottom();
     }
 
     @Override protected void onDestroy() {
