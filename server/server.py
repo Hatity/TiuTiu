@@ -1403,12 +1403,13 @@ class Api:
 
         if kw:
             rows = self.c.execute(
-                "SELECT * FROM users WHERE username LIKE ? OR nickname LIKE ? "
-                "OR number LIKE ? ORDER BY " + order + " LIMIT 300",
+                "SELECT * FROM users WHERE COALESCE(deleted,0)=0 AND (username LIKE ? "
+                "OR nickname LIKE ? OR number LIKE ?) ORDER BY " + order + " LIMIT 300",
                 (f"%{kw}%", f"%{kw}%", f"%{kw}%")).fetchall()
         else:
             rows = self.c.execute(
-                "SELECT * FROM users ORDER BY " + order + " LIMIT 300").fetchall()
+                "SELECT * FROM users WHERE COALESCE(deleted,0)=0 ORDER BY "
+                + order + " LIMIT 300").fetchall()
         return 200, "OK", [row_user(r) for r in rows]
 
     def admin_create_user(self, uid, d):
@@ -1416,7 +1417,9 @@ class Api:
             return 403, "FORBIDDEN", "需要管理员权限"
         username = (d.get("name") or d.get("username") or "").strip()[:15]
         password = (d.get("password") or "").strip()
-        nickname = username
+        nickname = (d.get("nickname") or username).strip()[:15] or username
+        avatar = (d.get("avatar") or "").strip()[:200]
+        want_no = (d.get("number") or "").strip()
         if not NAME_RE.fullmatch(username):
             return 400, "BAD_NAME", "名字需要 2-15 个字，不能包含空格"
         if len(password) < 6:
@@ -1424,17 +1427,33 @@ class Api:
         if self.c.execute("SELECT 1 FROM users WHERE username=? AND deleted=0",
                           (username,)).fetchone():
             return 400, "NAME_TAKEN", "这个名字已经有人用了"
+        if not avatar.startswith("/api/files/") and not avatar.startswith("/api/avatar/"):
+            avatar = ""
+
+        number = None
+        if want_no:
+            if want_no.isdigit() and len(want_no) <= 8:
+                number = want_no.rjust(8, "0")
+            elif want_no.upper().startswith("S") and want_no[1:].isdigit():
+                number = "S" + want_no[1:]
+            else:
+                return 400, "BAD_NUMBER", "TiuTiu号填 8 位数字，或 S0-S3"
+            if self.c.execute("SELECT 1 FROM users WHERE number=?", (number,)).fetchone():
+                return 400, "NUMBER_TAKEN", "这个 TiuTiu号已经被占用"
+
         salt = secrets.token_hex(16)
         cur = self.c.execute(
-            "INSERT INTO users(username,nickname,salt,pwd,role,created_at) "
-            "VALUES(?,?,?,?,?,?)",
-            (username, nickname, salt, hash_pwd(password, salt), "user", now()))
+            "INSERT INTO users(username,nickname,salt,pwd,role,created_at,avatar,number) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (username, nickname, salt, hash_pwd(password, salt), "user", now(),
+             avatar, number))
         self.c.commit()
         new_id = cur.lastrowid
-        try:
-            assign_number(self.c, new_id)
-        except Exception:
-            pass
+        if not number:
+            try:
+                assign_number(self.c, new_id)
+            except Exception:
+                pass
         try:
             join_official_group(new_id)
         except Exception:
