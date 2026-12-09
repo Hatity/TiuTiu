@@ -218,14 +218,14 @@ public class ChatActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // 表情
-        android.widget.ImageView emojiBtn = UiKit.icon(this, R.drawable.ic_emoji, 24, 0xFFB6BCC6);
-        UiKit.pad(emojiBtn, this, 10, 0, 8, 0);
+        android.widget.ImageView emojiBtn = UiKit.icon(this, R.drawable.ic_emoji, 30, 0xFFB6BCC6);
+        UiKit.pad(emojiBtn, this, 8, 0, 6, 0);
         emojiBtn.setOnClickListener(v -> togglePanel());
         bar.addView(emojiBtn);
 
         // 附件
-        android.widget.ImageView plus = UiKit.icon(this, R.drawable.ic_attach, 22, 0xFFB6BCC6);
-        UiKit.pad(plus, this, 6, 0, 6, 0);
+        android.widget.ImageView plus = UiKit.icon(this, R.drawable.ic_attach, 29, 0xFFB6BCC6);
+        UiKit.pad(plus, this, 6, 0, 8, 0);
         plus.setOnClickListener(v -> toggleAttach());
         bar.addView(plus);
 

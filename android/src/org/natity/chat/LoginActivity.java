@@ -89,7 +89,7 @@ public class LoginActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         card.setLayoutParams(cardLp);
 
-        etUser = inputRow(card, "名字", InputType.TYPE_CLASS_TEXT);
+        etUser = inputRow(card, "TiuTiu号", InputType.TYPE_CLASS_TEXT);
         etUser.setText(sp.getString("user", ""));
 
         View divider = new View(this);
@@ -132,6 +132,14 @@ public class LoginActivity extends Activity {
         LinearLayout links = new LinearLayout(this);
         links.setOrientation(LinearLayout.HORIZONTAL);
         links.setPadding(0, dp(16), 0, 0);
+
+        TextView tvEmail = link("邮箱验证码登录");
+        tvEmail.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        elp.setMargins(0, dp(4), 0, dp(8));
+        root.addView(tvEmail, elp);
+        tvEmail.setOnClickListener(v -> showEmailLogin());
 
         TextView tvRegister = link("注册账号");
         TextView tvForgot = link("忘记密码");
@@ -190,14 +198,10 @@ public class LoginActivity extends Activity {
         setContentView(root);
 
         btnLogin.setOnClickListener(v -> doLogin());
-        tvRegister.setOnClickListener(v -> showInfo("注册账号",
-                "目前账号由管理员手动开通。\n\n"
-                        + "· 如果你有「TiuTiu 注册器」安装包，可以用它批量创建\n"
-                        + "· 或者联系管理员，提供想要的名字和密码\n\n"
-                        + "开通后直接用名字和密码登录即可。"));
-        tvForgot.setOnClickListener(v -> showInfo("忘记密码",
-                "密码暂时不支持自助重置。\n\n请联系管理员，提供你的名字或 TiuTiu号，"
-                        + "管理员会为你重置一个新密码。"));
+        tvRegister.setOnClickListener(v -> showRegister());
+
+        tvForgot.setOnClickListener(v -> showReset());
+
         agreeText.setOnClickListener(v -> showInfo("用户协议与隐私政策",
                 "TiuTiu 仅用于个人之间的即时通讯。\n\n"
                         + "· 客户端不上传通讯录、短信和通话记录\n"
@@ -212,7 +216,7 @@ public class LoginActivity extends Activity {
         String user = etUser.getText().toString().trim();
         String pass = etPass.getText().toString().trim();
 
-        if (user.isEmpty()) { showError("请输入名字或 TiuTiu号"); return; }
+        if (user.isEmpty()) { showError("请输入名字或 #号"); return; }
         if (pass.isEmpty()) { showError("请输入密码"); return; }
         if (!cbAgree.isChecked()) { showError("请先阅读并同意用户协议"); return; }
         showError(null);
@@ -310,6 +314,239 @@ public class LoginActivity extends Activity {
                         + "有任何疑问可在 App 内联系「TiuTiu服务」。")
                 .setPositiveButton("我知道了", null)
                 .show();
+    }
+
+
+    private void afterLogin(JSONObject data) {
+        Api.token = data.optString("token");
+        JSONObject u = data.optJSONObject("user");
+        Api.me = (u == null) ? new JSONObject() : u;
+        Api.save(this);
+        boolean needProfile = Api.me.optInt("profile_done", 1) == 0;
+        boolean firstRun = !getSharedPreferences("onboard", MODE_PRIVATE)
+                .getBoolean("seen", false);
+        Class<?> next = AdminBuild.ADMIN ? AdminPanelActivity.class
+                : (firstRun ? OnboardingActivity.class
+                   : (needProfile ? SetupProfileActivity.class : MainActivity.class));
+        startActivity(new Intent(this, next));
+        finish();
+    }
+
+    private void showEmailLogin() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+
+        final EditText email = new EditText(this);
+        email.setHint("邮箱地址");
+        email.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        box.addView(email);
+
+        LinearLayout codeRow = new LinearLayout(this);
+        codeRow.setOrientation(LinearLayout.HORIZONTAL);
+        final EditText code = new EditText(this);
+        code.setHint("6 位验证码");
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        codeRow.addView(code, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView send = new TextView(this);
+        send.setText("获取验证码");
+        send.setTextSize(12.5f);
+        send.setTextColor(0xFF0A84FF);
+        send.setPadding(dp(12), dp(10), 0, dp(10));
+        codeRow.addView(send);
+        box.addView(codeRow);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("邮箱验证码登录")
+                .setView(box)
+                .setPositiveButton("登录", null)
+                .setNegativeButton("取消", null)
+                .create();
+        dialog.show();
+
+        send.setOnClickListener(v -> {
+            String mail = email.getText().toString().trim();
+            if (mail.isEmpty()) { showError("请输入邮箱"); return; }
+            send.setEnabled(false);
+            Api.emailRequest(mail, new Api.Cb() {
+                @Override public void ok(JSONObject d) {
+                    showError("验证码已发送，请查收邮箱");
+                    send.setText("已发送");
+                    send.postDelayed(() -> {
+                        send.setEnabled(true);
+                        send.setText("重新获取");
+                    }, 60000);
+                }
+                @Override public void err(String c, String m) {
+                    send.setEnabled(true);
+                    showError(m);
+                }
+            });
+        });
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String mail = email.getText().toString().trim();
+            String cd = code.getText().toString().trim();
+            if (mail.isEmpty() || cd.isEmpty()) { showError("请填写邮箱和验证码"); return; }
+            Api.emailLogin(mail, cd, new Api.Cb() {
+                @Override public void ok(JSONObject d) {
+                    dialog.dismiss();
+                    afterLogin(d);
+                }
+                @Override public void err(String c, String m) { showError(m); }
+            });
+        });
+    }
+
+
+    private EditText mailField(String hint) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        return e;
+    }
+
+    private EditText plainField(String hint, boolean password) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setInputType(password
+                ? android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                : android.text.InputType.TYPE_CLASS_TEXT);
+        return e;
+    }
+
+    private LinearLayout codeRow(LinearLayout parent, EditText code) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(code, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView send = new TextView(this);
+        send.setText("获取验证码");
+        send.setTextSize(12.5f);
+        send.setTextColor(0xFF0A84FF);
+        send.setPadding(dp(12), dp(10), 0, dp(10));
+        row.addView(send);
+        parent.addView(row);
+        send.setOnClickListener(v -> {
+            EditText mail = (EditText) parent.getTag();
+            String addr = mail == null ? "" : mail.getText().toString().trim();
+            if (addr.isEmpty()) { showError("请先填邮箱"); return; }
+            send.setEnabled(false);
+            Api.emailRequest(addr, new Api.Cb() {
+                @Override public void ok(JSONObject d) {
+                    showError("验证码已发送，请查收邮箱");
+                    send.setText("已发送");
+                    send.postDelayed(() -> { send.setEnabled(true); send.setText("重新获取"); }, 60000);
+                }
+                @Override public void err(String c, String m) { send.setEnabled(true); showError(m); }
+            });
+        });
+        return row;
+    }
+
+    private void showNumberDialog(String no, String title, String sub) {
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(sub + "\n\n你的 TiuTiu号是\n\n#" + no
+                        + "\n\n请记好，登录要用它。")
+                .setPositiveButton("去登录", (d, w) -> {})
+                .show();
+    }
+
+    private void showRegister() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+
+        final EditText mail = mailField("邮箱地址（用于找回密码）");
+        box.addView(mail);
+        box.setTag(mail);
+
+        final EditText code = new EditText(this);
+        code.setHint("6 位验证码");
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        codeRow(box, code);
+
+        final EditText name = plainField("名字（2-32 字，可重复）", false);
+        box.addView(name);
+        final EditText pwd = plainField("密码（至少 6 位）", true);
+        box.addView(pwd);
+
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("注册账号")
+                .setMessage("需要邮箱验证码")
+                .setView(box)
+                .setPositiveButton("注册", null)
+                .setNegativeButton("取消", null)
+                .create();
+        dlg.show();
+
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String m = mail.getText().toString().trim();
+            String c = code.getText().toString().trim();
+            String n = name.getText().toString().trim();
+            String p = pwd.getText().toString().trim();
+            if (m.isEmpty() || c.isEmpty() || n.isEmpty() || p.isEmpty()) {
+                showError("四项都要填");
+                return;
+            }
+            Api.emailRegister(m, c, n, p, new Api.Cb() {
+                @Override public void ok(JSONObject d) {
+                    dlg.dismiss();
+                    JSONObject u = d.optJSONObject("user");
+                    Api.token = d.optString("token");
+                    Api.me = (u == null) ? new JSONObject() : u;
+                    Api.save(LoginActivity.this);
+                    showNumberDialog(Api.me.optString("no"),
+                            "注册成功", "名字：" + Api.me.optString("nickname"));
+                }
+                @Override public void err(String cc, String mm) { showError(mm); }
+            });
+        });
+    }
+
+    private void showReset() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+
+        final EditText mail = mailField("注册时用的邮箱");
+        box.addView(mail);
+        box.setTag(mail);
+
+        final EditText code = new EditText(this);
+        code.setHint("6 位验证码");
+        code.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        codeRow(box, code);
+
+        final EditText pwd = plainField("新密码（至少 6 位）", true);
+        box.addView(pwd);
+
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("忘记密码")
+                .setMessage("用注册邮箱接收验证码，重设密码")
+                .setView(box)
+                .setPositiveButton("重设密码", null)
+                .setNegativeButton("取消", null)
+                .create();
+        dlg.show();
+
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String m = mail.getText().toString().trim();
+            String c = code.getText().toString().trim();
+            String p = pwd.getText().toString().trim();
+            if (m.isEmpty() || c.isEmpty() || p.isEmpty()) { showError("三项都要填"); return; }
+            Api.emailReset(m, c, p, new Api.Cb() {
+                @Override public void ok(JSONObject d) {
+                    dlg.dismiss();
+                    showNumberDialog(d.optString("no"), "密码已重设",
+                            "请用 TiuTiu号 + 新密码登录");
+                }
+                @Override public void err(String cc, String mm) { showError(mm); }
+            });
+        });
     }
 
     private void showInfo(String title, String body) {

@@ -81,6 +81,13 @@ public class SettingsActivity extends Activity {
         group2.setLayoutParams(g2lp);
         root.addView(group2);
 
+        View updateRow = row(group2, "检查更新",
+                UiKit.text(this, "当前 " + Updater.currentVersion(this), 13.5f, 0xFF8A9099, false));
+        updateRow.setOnClickListener(v -> Updater.check(this, new Updater.Callback() {
+            @Override public void found(String version) { Updater.prompt(SettingsActivity.this, version); }
+            @Override public void none() { Ui.toast(SettingsActivity.this, "已经是最新版本"); }
+        }));
+
         View helpRow = row(group2, "帮助中心", chevron());
         helpRow.setOnClickListener(v -> startActivity(new Intent(this, HelpActivity.class)));
 

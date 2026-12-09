@@ -11,7 +11,7 @@ Android 客户端使用原生 Java 与系统框架实现（无 AndroidX、无第
 
 官网 / 下载    https://tt.natity.org/
 服务端接口     https://tt.natity.org/api
-当前版本       4.4.1
+当前版本       5.8.0
 ```
 
 ---

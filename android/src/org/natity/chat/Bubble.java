@@ -26,27 +26,32 @@ public class Bubble extends Drawable {
     }
 
     @Override public void draw(Canvas canvas) {
-        RectF b = new RectF(getBounds());
-        body.set(b.left, b.top, b.right, b.bottom);
+        RectF full = new RectF(getBounds());
+
+        // 气泡主体：给尾巴留出位置，全部画在 bounds 内，避免被裁切
+        if (mine) {
+            body.set(full.left, full.top, full.right - tail, full.bottom);
+        } else {
+            body.set(full.left + tail, full.top, full.right, full.bottom);
+        }
 
         path.reset();
         path.addRoundRect(body, radius, radius, Path.Direction.CW);
 
-        // 小尾巴：自己画在右侧，对方画在左侧
         Path t = new Path();
-        float top = b.top + radius * 1.35f;
+        float top = body.top + radius * 0.9f;
         if (mine) {
-            t.moveTo(b.right - 3, top);
-            t.quadTo(b.right + tail * 0.9f, top + tail * 0.45f,
-                     b.right + tail, top + tail * 0.75f);
-            t.quadTo(b.right + tail * 0.55f, top + tail * 1.25f,
-                     b.right - 3, top + tail * 1.7f);
+            t.moveTo(body.right - 2, top);
+            t.quadTo(body.right + tail * 0.85f, top + tail * 0.45f,
+                     full.right, top + tail * 0.95f);
+            t.quadTo(body.right + tail * 0.6f, top + tail * 1.35f,
+                     body.right - 2, top + tail * 1.9f);
         } else {
-            t.moveTo(b.left + 3, top);
-            t.quadTo(b.left - tail * 0.9f, top + tail * 0.45f,
-                     b.left - tail, top + tail * 0.75f);
-            t.quadTo(b.left - tail * 0.55f, top + tail * 1.25f,
-                     b.left + 3, top + tail * 1.7f);
+            t.moveTo(body.left + 2, top);
+            t.quadTo(body.left - tail * 0.85f, top + tail * 0.45f,
+                     full.left, top + tail * 0.95f);
+            t.quadTo(body.left - tail * 0.6f, top + tail * 1.35f,
+                     body.left + 2, top + tail * 1.9f);
         }
         t.close();
         path.addPath(t);
@@ -61,7 +66,7 @@ public class Bubble extends Drawable {
     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 
     /** 尾巴占用的额外宽度（dp） */
-    public static int tailWidth() { return 8; }
+    public static int tailWidth() { return 7; }
 
     static Bubble mine(float density) { return new Bubble(0xFF0A84FF, true, 13, density); }
 

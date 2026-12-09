@@ -196,7 +196,7 @@ class FriendAdapter extends BaseAdapter {
         lp.setMargins(Ui.dp(ctx, 12), 0, 0, 0);
         col.setLayoutParams(lp);
         col.addView(UiKit.title(ctx, u.nickname));
-        col.addView(UiKit.small(ctx, "TiuTiu号 " + u.no));
+        col.addView(UiKit.small(ctx, "#" + u.no));
         row.addView(col);
         return row;
     }
@@ -247,7 +247,7 @@ class UserAdapter extends BaseAdapter {
         lp.setMargins(Ui.dp(ctx, 12), 0, 0, 0);
         col.setLayoutParams(lp);
         col.addView(UiKit.title(ctx, u.nickname));
-        col.addView(UiKit.small(ctx, "TiuTiu号 " + u.no));
+        col.addView(UiKit.small(ctx, "#" + u.no));
         row.addView(col);
 
         if (selectMode) {
@@ -378,14 +378,14 @@ class MsgAdapter extends BaseAdapter {
 
         if (!mine) {
             TextView name = UiKit.text(ctx, nameOf(m.senderId), 11.5f, 0xFF8A9099, false);
-            name.setPadding(Ui.dp(ctx, 6), 0, 0, Ui.dp(ctx, 3));
+            name.setPadding(Ui.dp(ctx, Bubble.tailWidth() + 2), 0, 0, Ui.dp(ctx, 3));
             col.addView(name);
         }
 
         View bubble = buildBubble(m, mine);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(mine ? 0 : Ui.dp(ctx, 4), 0, mine ? Ui.dp(ctx, 4) : 0, 0);
+        blp.setMargins(0, 0, 0, 0);
         col.addView(bubble, blp);
 
         ImageView av = new ImageView(ctx);
@@ -401,11 +401,11 @@ class MsgAdapter extends BaseAdapter {
 
         if (mine) {
             row.addView(col);
-            row.addView(UiKit.space(ctx, 8));
+            row.addView(UiKit.space(ctx, 6));
             row.addView(av);
         } else {
             row.addView(av);
-            row.addView(UiKit.space(ctx, 8));
+            row.addView(UiKit.space(ctx, 6));
             row.addView(col);
         }
 
@@ -465,12 +465,15 @@ class MsgAdapter extends BaseAdapter {
         t.setTextSize(15);
         t.setTextColor(mine ? Color.WHITE : 0xFFE8EAED);
         t.setBackground(mine ? Bubble.mine(density) : Bubble.other(density));
+        int side = Ui.dp(ctx, 13);
+        int tailPx = Ui.dp(ctx, Bubble.tailWidth());
         if (mine) {
-            UiKit.pad(t, ctx, 14, 10, 14 + Bubble.tailWidth(), 10);
+            t.setPadding(side, Ui.dp(ctx, 9), side + tailPx, Ui.dp(ctx, 9));
         } else {
-            UiKit.pad(t, ctx, 14 + Bubble.tailWidth(), 10, 14, 10);
+            t.setPadding(side + tailPx, Ui.dp(ctx, 9), side, Ui.dp(ctx, 9));
         }
-        t.setMaxWidth(Ui.dp(ctx, 250));
+        t.setMaxWidth(Ui.dp(ctx, 236));
+        t.setLineSpacing(Ui.dp(ctx, 2), 1f);
         t.setTextIsSelectable(false);
         return t;
     }

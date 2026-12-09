@@ -150,34 +150,68 @@ public class AdminPanelActivity extends Activity {
     private void buildUsers() {
         LinearLayout create = card("新建账号");
         content.addView(create);
+
+        // 头像
+        LinearLayout avRow = new LinearLayout(this);
+        avRow.setOrientation(LinearLayout.HORIZONTAL);
+        avRow.setGravity(Gravity.CENTER_VERTICAL);
+        avRow.setPadding(0, dp(4), 0, dp(10));
+
+        createAvatar = new android.widget.ImageView(this);
+        int avSize = dp(56);
+        createAvatar.setLayoutParams(new LinearLayout.LayoutParams(avSize, avSize));
+        createAvatar.setImageBitmap(Avatar.circle(
+                Ui.avatar("新", avSize, 1)));
+        createAvatar.setOnClickListener(v -> pickCreateAvatar());
+        avRow.addView(createAvatar);
+
+        TextView avHint = new TextView(this);
+        avHint.setText("  点击选择头像（可不设）");
+        avHint.setTextSize(12);
+        avHint.setTextColor(0xFF7C838D);
+        avRow.addView(avHint);
+        create.addView(avRow);
+
         final EditText cu = field(create, "名字（2-15 字）");
+        final EditText cn = field(create, "#号（留空自动分配）");
         final EditText cp = field(create, "密码（≥6 位）");
-        
+
         Button cb = primary(create, "创建账号");
         cb.setOnClickListener(v -> {
             String u = cu.getText().toString().trim();
+            String num = cn.getText().toString().trim();
             String p = cp.getText().toString().trim();
-            if (u.isEmpty() || p.isEmpty()) { toast("昵称和密码必填"); return; }
+            if (u.isEmpty() || p.isEmpty()) { toast("名字和密码必填"); return; }
+            Api.pendingAvatar = createAvatarPath;
+            Api.pendingNumber = num;
             cb.setEnabled(false);
             Api.adminCreateUser(u, p, "", new Api.Cb() {
                 @Override public void ok(JSONObject d) {
                     cb.setEnabled(true);
-                    cu.setText(""); cp.setText("");
-                    toast("已创建 " + d.optString("nickname") + "  TiuTiu号 " + d.optString("no"));
+                    cu.setText(""); cn.setText(""); cp.setText("");
+                    createAvatarPath = "";
+                    Api.pendingAvatar = "";
+                    Api.pendingNumber = "";
+                    createAvatar.setImageBitmap(Avatar.circle(
+                            Ui.avatar("新", avSize, 1)));
+                    toast("已创建 " + d.optString("nickname") + "  #" + d.optString("no"));
                     selectTab(0);
                 }
-                @Override public void err(String code, String msg) { cb.setEnabled(true); toast(msg); }
+                @Override public void err(String code, String msg) {
+                    cb.setEnabled(true);
+                    toast(msg);
+                }
             });
         });
 
         LinearLayout box = card("用户列表");
         content.addView(box);
-        final EditText search = field(box, "搜索昵称或 TiuTiu号");
+        final EditText search = field(box, "搜索名字或 #号");
 
         final String[] sortKey = {"number_asc"};
         LinearLayout sortBar = new LinearLayout(this);
         sortBar.setOrientation(LinearLayout.HORIZONTAL);
-        String[][] sorts = {{"TiuTiu号↑", "number_asc"}, {"TiuTiu号↓", "number_desc"},
+        String[][] sorts = {{"#号↑", "number_asc"}, {"#号↓", "number_desc"},
                             {"名字↑", "name_asc"}, {"名字↓", "name_desc"}};
         final LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -213,85 +247,152 @@ public class AdminPanelActivity extends Activity {
     }
 
     private View userRow(JSONObject u) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(0, dp(8), 0, dp(8));
+
+        // ---- 第一行：头像 + 名字 + #号 + 状态
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(7), 0, dp(7));
 
         android.widget.ImageView av = new android.widget.ImageView(this);
-        int avs = dp(38);
+        int avs = dp(40);
         LinearLayout.LayoutParams avlp = new LinearLayout.LayoutParams(avs, avs);
         avlp.setMargins(0, 0, dp(10), 0);
         av.setLayoutParams(avlp);
         Avatar.bind(this, av, u.optInt("id"), u.optString("nickname"),
-                u.optString("avatar"), 38);
+                u.optString("avatar"), 40);
         row.addView(av);
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        col.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         String role = u.optString("role", "user");
         String no = u.optString("no", u.optString("number"));
+        if (no.isEmpty()) no = "—";
+
         TextView name = new TextView(this);
-        name.setText(u.optString("nickname") + "   TiuTiu号 " + no);
-        name.setTextSize(13);
+        name.setText(u.optString("nickname") + "   #" + no);
+        name.setTextSize(14.5f);
         name.setTextColor(0xFF101114);
+        name.setTypeface(null, 1);
         col.addView(name);
 
         TextView meta = new TextView(this);
         int banned = u.optInt("banned"), muted = u.optInt("muted");
-        String tag = "admin".equals(role) ? " · 管理员" : "service".equals(role) ? " · 官方" : "";
+        String tag = "admin".equals(role) ? " · 管理员"
+                : "service".equals(role) ? " · 官方" : "";
         meta.setText((banned == 1 ? "已封禁" : muted == 1 ? "已禁言" : "正常") + tag);
         meta.setTextSize(11);
         meta.setTextColor(banned == 1 ? 0xFFD93025 : muted == 1 ? 0xFFE8A33D : 0xFF7C838D);
+        meta.setPadding(0, dp(2), 0, 0);
         col.addView(meta);
         row.addView(col);
+        wrap.addView(row);
 
-        if (!"admin".equals(role) && !"service".equals(role)) {
-            final int target = u.optInt("id");
-
-            Button mute = tiny(muted == 1 ? "解禁言" : "禁言", 0xFFE8A33D);
-            mute.setOnClickListener(v -> {
-                if (muted == 1) {
-                    Api.adminUnmute(target, new Api.Cb() {
-                        @Override public void ok(JSONObject d) { toast("已解禁言"); selectTab(0); }
-                        @Override public void err(String c, String m) { toast(m); }
-                    });
-                } else {
-                    muteDialog(target, u.optString("nickname"));
-                }
-            });
-            row.addView(mute);
-
-            Button ban = tiny(banned == 1 ? "解封" : "封禁", banned == 1 ? 0xFF18A058 : 0xFFD93025);
-            ban.setOnClickListener(v -> {
-                if (banned == 1) {
-                    Api.adminBan(target, "ban", "", 0, new Api.Cb() {
-                        @Override public void ok(JSONObject d) { toast("已解封"); selectTab(0); }
-                        @Override public void err(String c, String m) { toast(m); }
-                    });
-                } else {
-                    banDialog(target, u.optString("nickname"));
-                }
-            });
-            row.addView(ban);
-
-            Button del = tiny("删除", 0xFF7C838D);
-            del.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("删除账号")
-                    .setMessage("确定删除「" + u.optString("nickname") + "」？\n\n"
-                            + "该账号会被移出所有会话并永久停用，名字可以重新使用。")
-                    .setPositiveButton("删除", (d, w) -> Api.adminDelete(target, new Api.Cb() {
-                        @Override public void ok(JSONObject x) { toast("已删除"); selectTab(0); }
-                        @Override public void err(String c, String m) { toast(m); }
-                    }))
-                    .setNegativeButton("取消", null).show());
-            row.addView(del);
+        if ("admin".equals(role) || "service".equals(role)) {
+            return wrap;
         }
-        return row;
+
+        // ---- 第二行：操作按钮
+        final int target = u.optInt("id");
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
+        alp.setMargins(dp(50), dp(6), 0, 0);
+        actions.setLayoutParams(alp);
+
+        Button mute = tiny(muted == 1 ? "解禁言" : "禁言", 0xFFE8A33D);
+        Button ban = tiny(banned == 1 ? "解封" : "封禁",
+                banned == 1 ? 0xFF18A058 : 0xFFD93025);
+        Button del = tiny("删除", 0xFF8A8F98);
+
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        blp.setMargins(0, 0, dp(6), 0);
+        actions.addView(mute, blp);
+        actions.addView(ban, new LinearLayout.LayoutParams(0, dp(34), 1f));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        dlp.setMargins(dp(6), 0, 0, 0);
+        actions.addView(del, dlp);
+        wrap.addView(actions);
+
+        mute.setOnClickListener(v -> {
+            if (muted == 1) {
+                Api.adminUnmute(target, new Api.Cb() {
+                    @Override public void ok(JSONObject d) { toast("已解禁言"); selectTab(0); }
+                    @Override public void err(String c, String m) { toast(m); }
+                });
+            } else {
+                muteDialog(target, u.optString("nickname"));
+            }
+        });
+
+        ban.setOnClickListener(v -> {
+            if (banned == 1) {
+                Api.adminBan(target, "ban", "", 0, new Api.Cb() {
+                    @Override public void ok(JSONObject d) { toast("已解封"); selectTab(0); }
+                    @Override public void err(String c, String m) { toast(m); }
+                });
+            } else {
+                banDialog(target, u.optString("nickname"));
+            }
+        });
+
+        del.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("删除账号")
+                .setMessage("确定删除「" + u.optString("nickname") + "」？\n\n"
+                        + "该账号会被移出所有会话并永久停用，名字可以重新使用。")
+                .setPositiveButton("删除", (d, w) -> Api.adminDelete(target, new Api.Cb() {
+                    @Override public void ok(JSONObject x) { toast("已删除"); selectTab(0); }
+                    @Override public void err(String c, String m) { toast(m); }
+                }))
+                .setNegativeButton("取消", null).show());
+
+        return wrap;
     }
 
+    // ------------------------------------------------------------ 群聊 / 私聊
+
+    // ------------------------------------------------------------ 建号头像 / 通知 / 封禁 / 禁言
+    private android.widget.ImageView createAvatar;
+    private String createAvatarPath = "";
+    private static final int REQ_CREATE_AVATAR = 7001;
+
+    private void pickCreateAvatar() {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+        i.setType("image/*");
+        startActivityForResult(android.content.Intent.createChooser(i, "选择头像"), REQ_CREATE_AVATAR);
+    }
+
+    private void handleCreateAvatar(int res, android.content.Intent data) {
+        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        try (java.io.InputStream is = getContentResolver().openInputStream(data.getData())) {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            final byte[] bytes = bos.toByteArray();
+            if (bytes.length > 8 * 1024 * 1024) { toast("图片太大，请选 8 MB 以内"); return; }
+            android.graphics.Bitmap bmp =
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp != null && createAvatar != null) {
+                createAvatar.setImageBitmap(Avatar.circle(bmp));
+            }
+            Api.upload("avatar.png", "image/png", bytes, new Api.Cb() {
+                @Override public void ok(JSONObject d) {
+                    createAvatarPath = "/api/files/" + d.optString("id");
+                    toast("头像已上传");
+                }
+                @Override public void err(String c, String m) { toast(m); }
+            });
+        } catch (Exception e) {
+            toast("读取图片失败");
+        }
+    }
 
     private void sendNotice() {
         final EditText title = new EditText(this);
@@ -386,7 +487,6 @@ public class AdminPanelActivity extends Activity {
                 .show();
     }
 
-    // ------------------------------------------------------------ 群聊 / 私聊
     private void buildChats(String type) {
         LinearLayout box = card("群聊".equals(typeName(type)) ? "群聊会话" : "私聊会话");
         content.addView(box);
@@ -743,6 +843,10 @@ public class AdminPanelActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_CREATE_AVATAR) {
+            handleCreateAvatar(res, data);
+            return;
+        }
         if (req != REQ_AVATAR || res != RESULT_OK || data == null || data.getData() == null) return;
         try (java.io.InputStream is = getContentResolver().openInputStream(data.getData())) {
             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();

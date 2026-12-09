@@ -253,6 +253,8 @@ def init_db():
     )""")
 
     ucols = [r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+    if "email" not in ucols:
+        c.execute("ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''")
     if "mute_reason" not in ucols:
         c.execute("ALTER TABLE users ADD COLUMN mute_reason TEXT DEFAULT ''")
     if "mute_until" not in ucols:
@@ -462,7 +464,7 @@ def assign_number(c, uid, prefer: str = "") -> str:
 
 
 
-NAME_RE = re.compile(r"[^\s\x00-\x1f]{2,15}")
+NAME_RE = re.compile(r"[^\s\x00-\x1f]{2,32}")
 
 OFFICIAL_GROUP_TITLE = "TiuTiu 用户群"
 
@@ -534,18 +536,23 @@ def smtp_ready() -> bool:
 
 def send_mail(to_addr: str, subject: str, body: str) -> None:
     """同步发送，失败抛异常"""
-    msg = MIMEText(body, "plain", "utf-8", policy=_policy.SMTP)
-    msg["Subject"] = Header(subject, "utf-8")
-    msg["From"] = formataddr((str(Header(SMTP_NAME, "utf-8")), SMTP_FROM))
+    from email.message import EmailMessage
+    from email.utils import formataddr
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = formataddr((SMTP_NAME or "TiuTiu", SMTP_FROM))
     msg["To"] = to_addr
+    msg.set_content(body, charset="utf-8")
 
     if SMTP_SSL:
         ctx = _ssl.create_default_context()
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=15) as s:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=20) as s:
+            s.ehlo()
             s.login(SMTP_USER, SMTP_PASS)
             s.sendmail(SMTP_FROM, [to_addr], msg.as_string())
     else:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as s:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
             s.ehlo()
             if SMTP_TLS:
                 s.starttls(context=_ssl.create_default_context())
@@ -563,21 +570,22 @@ class Api:
     def register(self, d):
         u = (d.get("name") or d.get("username") or "").strip()
         p = d.get("password") or ""
-        nick = u[:15]
-        if not NAME_RE.fullmatch(u):
-            return 400, "BAD_NAME", "名字需要 2-15 个字，不能包含空格"
+        nick = u[:32]
+        if not NAME_RE.fullmatch(nick):
+            return 400, "BAD_NAME", "名字需要 2-32 个字符，不能包含空格"
         if len(p) < 6:
             return 400, "BAD_PASSWORD", "密码至少 6 位"
         salt = secrets.token_hex(16)
+        uname = "u" + secrets.token_hex(4)
         try:
             self.c.execute(
                 "INSERT INTO users(username,nickname,salt,pwd,created_at) VALUES(?,?,?,?,?)",
-                (u, nick, salt, hash_pwd(p, salt), now()),
+                (uname, nick, salt, hash_pwd(p, salt), now()),
             )
             self.c.commit()
         except sqlite3.IntegrityError:
-            return 400, "NAME_TAKEN", "这个名字已经有人用了"
-        uid = self.c.execute("SELECT id FROM users WHERE username=?", (u,)).fetchone()["id"]
+            return 400, "RETRY", "请重试"
+        uid = self.c.execute("SELECT id FROM users WHERE username=?", (uname,)).fetchone()["id"]
         try:
             assign_number(self.c, uid)
         except Exception:
@@ -603,9 +611,9 @@ class Api:
         p = d.get("password") or ""
         if u.startswith("#"):
             u = u[1:].strip()
-        u = u[:15]
-        r = self.c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
-        if not r and u.isdigit():
+        u = u[:32]
+        r = None
+        if u.isdigit():
             # 1-3 位数字视为特殊账号（#0-#3），8 位为普通 TiuTiu号
             if len(u) < 8:
                 r = self.c.execute("SELECT * FROM users WHERE number=?", ("S" + u,)).fetchone()
@@ -616,7 +624,7 @@ class Api:
                 r = self.c.execute("SELECT * FROM users WHERE number=?",
                                    (u.rjust(8, "0"),)).fetchone()
         if not r or hash_pwd(p, r["salt"]) != r["pwd"]:
-            return 401, "BAD_CREDENTIALS", "昵称或密码错误"
+            return 401, "BAD_CREDENTIALS", "TiuTiu号或密码错误"
         if int(r["banned"] or 0):
             reason = r["ban_reason"] or "违反社区规范"
             until = int(r["ban_until"] or 0)
@@ -689,10 +697,111 @@ class Api:
         try:
             send_mail(email, "TiuTiu 登录验证码", body)
         except Exception as e:
+            print(f"[mail-fail] {email} code={code} err={e}", flush=True)
             return 502, "MAIL_FAILED", f"邮件发送失败：{e}"
 
         return 200, "OK", {"sent": True, "expires_in": CODE_TTL,
                            "resend_in": CODE_RESEND}
+
+
+    def _verify_email_code(self, email, code):
+        """校验并消费验证码，成功返回 True"""
+        row = self.c.execute(
+            "SELECT * FROM email_codes WHERE email=? AND code=? ORDER BY id DESC LIMIT 1",
+            (email, code)).fetchone()
+        if not row:
+            return False, "验证码不正确"
+        if int(row["expires_at"]) < now():
+            return False, "验证码已过期，请重新获取"
+        # 消费掉
+        self.c.execute("DELETE FROM email_codes WHERE id=?", (row["id"],))
+        self.c.commit()
+        return True, ""
+
+    def email_register(self, d):
+        email = (d.get("email") or "").strip().lower()[:120]
+        code = (d.get("code") or "").strip()[:10]
+        name = (d.get("name") or "").strip()[:32]
+        pwd = d.get("password") or ""
+
+        if not EMAIL_RE.match(email):
+            return 400, "BAD_EMAIL", "邮箱格式不正确"
+        if not NAME_RE.fullmatch(name):
+            return 400, "BAD_NAME", "名字需要 2-32 个字符，不能包含空格"
+        if len(pwd) < 6:
+            return 400, "BAD_PASSWORD", "密码至少 6 位"
+        if self.c.execute(
+                "SELECT 1 FROM users WHERE email=? AND COALESCE(deleted,0)=0",
+                (email,)).fetchone():
+            return 400, "EMAIL_TAKEN", "该邮箱已注册，请直接登录或找回密码"
+
+        ok, msg = self._verify_email_code(email, code)
+        if not ok:
+            return 400, "BAD_CODE", msg
+
+        salt = secrets.token_hex(16)
+        uname = "u" + secrets.token_hex(4)
+        try:
+            self.c.execute(
+                "INSERT INTO users(username,nickname,salt,pwd,created_at,email) "
+                "VALUES(?,?,?,?,?,?)",
+                (uname, name, salt, hash_pwd(pwd, salt), now(), email))
+            self.c.commit()
+        except sqlite3.IntegrityError:
+            return 400, "RETRY", "请重试"
+
+        uid = self.c.execute("SELECT id FROM users WHERE username=?", (uname,)).fetchone()["id"]
+        try:
+            assign_number(self.c, uid)
+        except Exception:
+            pass
+        try:
+            join_official_group(uid)
+        except Exception:
+            pass
+        try:
+            self._service_chat(uid)
+            u = self._user(uid)
+            self._service_send(uid,
+                "注册成功 🎉\n\n"
+                "你的名字：" + name + "\n"
+                "你的 TiuTiu号：#" + (u.get("no") or "") + "\n\n"
+                "TiuTiu号 是登录用的，请记好。\n"
+                "回复「帮助」查看使用说明")
+        except Exception:
+            pass
+
+        user = self._user(uid)
+        return 200, "OK", {"token": self._token(uid), "user": user}
+
+    def email_reset(self, d):
+        email = (d.get("email") or "").strip().lower()[:120]
+        code = (d.get("code") or "").strip()[:10]
+        pwd = (d.get("password") or "")
+
+        if not EMAIL_RE.match(email):
+            return 400, "BAD_EMAIL", "邮箱格式不正确"
+        if len(pwd) < 6:
+            return 400, "BAD_PASSWORD", "新密码至少 6 位"
+
+        row = self.c.execute(
+            "SELECT * FROM users WHERE email=? AND COALESCE(deleted,0)=0",
+            (email,)).fetchone()
+        if not row:
+            return 404, "NOT_FOUND", "该邮箱没有注册账号"
+
+        ok, msg = self._verify_email_code(email, code)
+        if not ok:
+            return 400, "BAD_CODE", msg
+
+        salt = secrets.token_hex(16)
+        self.c.execute("UPDATE users SET salt=?, pwd=? WHERE id=?",
+                       (salt, hash_pwd(pwd, salt), row["id"]))
+        self.c.execute("DELETE FROM tokens WHERE user_id=?", (row["id"],))
+        self.c.commit()
+
+        user = self._user(row["id"])
+        return 200, "OK", {"user": user, "no": user.get("no")}
 
     def email_login(self, d):
         email = (d.get("email") or "").strip().lower()[:120]
@@ -781,10 +890,39 @@ class Api:
         q = (q or "").strip()
         if not q:
             return 200, "OK", []
-        like = f"%{q}%"
-        rows = self.c.execute(
-            "SELECT * FROM users WHERE id<>? AND (username LIKE ? OR nickname LIKE ?) LIMIT 30",
-            (uid, like, like)).fetchall()
+        has_hash = q.startswith("#")
+        raw = q[1:].strip() if has_hash else q
+        if not raw:
+            return 200, "OK", []
+
+        exact = []
+        if raw.isdigit():
+            if len(raw) < 8:
+                exact = ["S" + raw, raw.rjust(8, "0")]
+            else:
+                exact = [raw.rjust(8, "0")]
+
+        like = f"%{raw}%"
+        if has_hash or raw.isdigit():
+            # 只按 TiuTiu号 查
+            conds = ["number = ?" for _ in exact]
+            params = list(exact)
+            if not exact:
+                conds, params = ["number LIKE ?"], [like]
+            sql = ("SELECT * FROM users WHERE COALESCE(deleted,0)=0 AND id<>? "
+                   "AND (" + " OR ".join(conds) + ") ORDER BY number LIMIT 40")
+            rows = self.c.execute(sql, tuple([uid] + params)).fetchall()
+            if not rows and raw.isdigit():
+                rows = self.c.execute(
+                    "SELECT * FROM users WHERE COALESCE(deleted,0)=0 AND id<>? "
+                    "AND number LIKE ? ORDER BY number LIMIT 40",
+                    (uid, f"%{raw}%")).fetchall()
+        else:
+            rows = self.c.execute(
+                "SELECT * FROM users WHERE COALESCE(deleted,0)=0 AND id<>? "
+                "AND (nickname LIKE ? OR username LIKE ?) ORDER BY nickname LIMIT 40",
+                (uid, like, like)).fetchall()
+
         friends = {r["friend_id"] for r in
                    self.c.execute("SELECT friend_id FROM friends WHERE user_id=?", (uid,))}
         out = []
@@ -1415,18 +1553,17 @@ class Api:
     def admin_create_user(self, uid, d):
         if not self._need_admin(uid):
             return 403, "FORBIDDEN", "需要管理员权限"
-        username = (d.get("name") or d.get("username") or "").strip()[:15]
+        username = (d.get("name") or d.get("username") or "").strip()[:32]
         password = (d.get("password") or "").strip()
-        nickname = (d.get("nickname") or username).strip()[:15] or username
+        nickname = (d.get("nickname") or username).strip()[:32] or username
         avatar = (d.get("avatar") or "").strip()[:200]
         want_no = (d.get("number") or "").strip()
-        if not NAME_RE.fullmatch(username):
-            return 400, "BAD_NAME", "名字需要 2-15 个字，不能包含空格"
+        if not NAME_RE.fullmatch(nickname):
+            return 400, "BAD_NAME", "名字需要 2-32 个字符，不能包含空格"
         if len(password) < 6:
             return 400, "BAD_PASSWORD", "密码至少 6 位"
-        if self.c.execute("SELECT 1 FROM users WHERE username=? AND deleted=0",
-                          (username,)).fetchone():
-            return 400, "NAME_TAKEN", "这个名字已经有人用了"
+        uname = "u" + secrets.token_hex(4)
+        username = uname
         if not avatar.startswith("/api/files/") and not avatar.startswith("/api/avatar/"):
             avatar = ""
 
@@ -1933,7 +2070,8 @@ class Handler(BaseHTTPRequestHandler):
         p = u.path
         q = parse_qs(u.query)
 
-        if p == "/api/auth/email/request" or p == "/api/auth/email/login":
+        if (p == "/api/auth/email/request" or p == "/api/auth/email/login"
+                or p == "/api/auth/email/register" or p == "/api/auth/email/reset"):
             if not self._rate_ok(RATE_LIMIT_LOGIN * 2):
                 return self.err(429, "TOO_MANY", "操作太频繁，请稍后再试")
             d = self._body_json()
@@ -1943,6 +2081,10 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if p.endswith("request"):
                     return self._ret(api.email_request(d))
+                if p.endswith("register"):
+                    return self._ret(api.email_register(d))
+                if p.endswith("reset"):
+                    return self._ret(api.email_reset(d))
                 return self._ret(api.email_login(d))
             finally:
                 api.c.close()

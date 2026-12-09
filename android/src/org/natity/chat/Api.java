@@ -225,6 +225,28 @@ public class Api {
         runObj("POST", "/api/auth/email/request", b, cb);
     }
 
+    public static void emailRegister(String email, String code, String name,
+                                     String password, Cb cb) {
+        JSONObject b = new JSONObject();
+        try {
+            b.put("email", email);
+            b.put("code", code);
+            b.put("name", name);
+            b.put("password", password);
+        } catch (Exception ignored) {}
+        runObj("POST", "/api/auth/email/register", b, cb);
+    }
+
+    public static void emailReset(String email, String code, String password, Cb cb) {
+        JSONObject b = new JSONObject();
+        try {
+            b.put("email", email);
+            b.put("code", code);
+            b.put("password", password);
+        } catch (Exception ignored) {}
+        runObj("POST", "/api/auth/email/reset", b, cb);
+    }
+
     public static void emailLogin(String email, String code, Cb cb) {
         org.json.JSONObject b = new org.json.JSONObject();
         try { b.put("email", email); b.put("code", code); } catch (Exception ignored) {}
@@ -285,11 +307,16 @@ public class Api {
         runArr(path, cb);
     }
 
-    public static void adminCreateUser(String name, String password, String unused, Cb cb) {
+    public static String pendingAvatar = "";
+    public static String pendingNumber = "";
+
+    public static void adminCreateUser(String name, String password, String extra, Cb cb) {
         JSONObject b = new JSONObject();
         try {
             b.put("name", name);
             b.put("password", password);
+            if (pendingAvatar != null && !pendingAvatar.isEmpty()) b.put("avatar", pendingAvatar);
+            if (pendingNumber != null && !pendingNumber.isEmpty()) b.put("number", pendingNumber);
         } catch (Exception ignored) {}
         runObj("POST", "/api/admin/users", b, cb);
     }
@@ -396,6 +423,25 @@ public class Api {
 
     public static void leaveChat(int chatId, Cb cb) {
         runObj("POST", "/api/chats/" + chatId + "/leave", new JSONObject(), cb);
+    }
+
+    public static void getAbsolute(String url, Cb cb) {
+        POOL.execute(() -> {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(12000);
+                c.setReadTimeout(12000);
+                c.setRequestProperty("User-Agent", "TiuTiu");
+                int code = c.getResponseCode();
+                java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                String text = is == null ? "" : readAll(is);
+                is.close();
+                JSONObject res = new JSONObject(text);
+                UI.post(() -> cb.ok(res));
+            } catch (Exception e) {
+                UI.post(() -> cb.err("NETWORK", "连不上服务器"));
+            }
+        });
     }
 
     public static void notices(ArrCb cb) { runArr("/api/notices", cb); }

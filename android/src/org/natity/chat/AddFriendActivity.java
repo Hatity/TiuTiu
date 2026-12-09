@@ -46,7 +46,7 @@ public class AddFriendActivity extends Activity {
         body.addView(requestsBox);
 
         LinearLayout row = UiKit.h(this);
-        search = UiKit.edit(this, "搜索昵称或 TiuTiu号");
+        search = UiKit.edit(this, "搜索名字或 #号");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         row.addView(search, lp);

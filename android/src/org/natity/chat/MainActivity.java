@@ -49,12 +49,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
-        Notifier.ensureChannel(this);
-        if (android.os.Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9001);
-        }
+        Notifier.requestPermission(this);
         Api.load(this);
         ImageLoader.init(this);
         if (Api.token.isEmpty()) { finish(); return; }
@@ -301,6 +296,7 @@ public class MainActivity extends Activity {
 
 
     private boolean noticeShown = false;
+    private String pendingUpdate = "";
 
     private void checkNotices() {
         if (noticeShown) return;
@@ -328,7 +324,7 @@ public class MainActivity extends Activity {
             sb.append(o.optString("body")).append("\n\n");
         }
 
-        new AlertDialog.Builder(this)
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(sb.toString().trim())
                 .setPositiveButton("知道了", (d, w) -> {
@@ -338,8 +334,28 @@ public class MainActivity extends Activity {
                     });
                     noticeShown = false;
                 })
-                .setCancelable(false)
-                .show();
+                .setCancelable(false);
+        if (!pendingUpdate.isEmpty()) {
+            final String v = pendingUpdate;
+            b.setNeutralButton("更新到 " + v, (d, w) -> {
+                Api.markNoticesRead(ids, new Api.Cb() {
+                    @Override public void ok(JSONObject r) {}
+                    @Override public void err(String c, String m) {}
+                });
+                noticeShown = false;
+                Updater.prompt(MainActivity.this, v);
+            });
+        }
+        b.show();
+    }
+
+    private static long parseNo(String no) {
+        if (no == null || no.isEmpty()) return Long.MAX_VALUE;
+        try {
+            return Long.parseLong(no.replaceAll("[^0-9]", ""));
+        } catch (Exception e) {
+            return Long.MAX_VALUE;
+        }
     }
 
     private void notifyNewMessages(List<Models.Chat> list,
@@ -570,11 +586,15 @@ public class MainActivity extends Activity {
                                 "点右上角 ＋ 添加好友"));
                         return;
                     }
+                    java.util.List<Models.User> users = Models.User.parseList(a);
+                    java.util.Collections.sort(users, (x, y) -> {
+                        long nx = parseNo(x.no), ny = parseNo(y.no);
+                        if (nx != ny) return Long.compare(nx, ny);
+                        return x.nickname.compareTo(y.nickname);
+                    });
                     contactsList.addView(sectionTitle("我的好友  " + a.length()));
-                    for (int i = 0; i < a.length(); i++) {
-                        JSONObject o = a.optJSONObject(i);
-                        if (o == null) continue;
-                        contactsList.addView(friendRow(Models.User.parse(o)));
+                    for (Models.User u : users) {
+                        contactsList.addView(friendRow(u));
                     }
                 }
                 @Override public void err(String c, String m) {
@@ -655,7 +675,7 @@ public class MainActivity extends Activity {
             nameRow.addView(UiKit.officialBadge(this), blp);
         }
         col.addView(nameRow);
-        TextView handle = UiKit.text(this, "TiuTiu号 " + u.no, 12, 0xFF6E757F, false);
+        TextView handle = UiKit.text(this, "#" + u.no, 12, 0xFF6E757F, false);
         handle.setPadding(0, Ui.dp(this, 2), 0, 0);
         col.addView(handle);
         row.addView(col);
@@ -798,7 +818,7 @@ public class MainActivity extends Activity {
         }
         col.addView(myNameRow);
 
-        tvMyHandle = UiKit.text(this, "TiuTiu号 " + myNo(),
+        tvMyHandle = UiKit.text(this, "#" + myNo(),
                 12, 0xFF8A9099, false);
         tvMyHandle.setPadding(0, Ui.dp(this, 4), 0, 0);
         col.addView(tvMyHandle);
@@ -817,6 +837,22 @@ public class MainActivity extends Activity {
 
         meRow(list, "编辑资料", () -> startActivity(new Intent(this, ProfileActivity.class)));
         meRow(list, "设置", () -> startActivity(new Intent(this, SettingsActivity.class)));
+        meRow(list, "通知设置", () -> {
+            if (!Notifier.allowed(this)) {
+                new AlertDialog.Builder(this)
+                        .setTitle("消息通知")
+                        .setMessage("当前未开启通知，别人发消息你不会收到提醒。")
+                        .setPositiveButton("去开启", (d, w) -> Notifier.openSettings(this))
+                        .setNegativeButton("取消", null)
+                        .show();
+            } else {
+                Notifier.openSettings(this);
+            }
+        });
+        meRow(list, "检查更新", () -> Updater.check(this, new Updater.Callback() {
+            @Override public void found(String version) { Updater.prompt(MainActivity.this, version); }
+            @Override public void none() { Ui.toast(MainActivity.this, "已经是最新版本"); }
+        }));
         meRow(list, "帮助中心", () -> startActivity(new Intent(this, HelpActivity.class)));
         meRow(list, "我的收藏", this::showFavoritesDialog);
         meRow(list, "添加好友", () -> startActivity(new Intent(this, AddFriendActivity.class)));
@@ -903,7 +939,7 @@ public class MainActivity extends Activity {
                 Api.save(MainActivity.this);
                 if (tvMyName != null) {
                     tvMyName.setText(Api.myNick());
-                    tvMyHandle.setText("TiuTiu号 " + myNo());
+                    tvMyHandle.setText("#" + myNo());
                 }
                 if (meAvatar != null) {
                     Avatar.bind(MainActivity.this, meAvatar, Api.myId(), Api.myNick(),
@@ -983,7 +1019,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("扫一扫")
                 .setMessage("扫一扫正在开发中。\n\n目前可以这样加人：\n"
-                        + "· 点「添加好友」，输入对方的昵称或 TiuTiu号\n"
+                        + "· 点「添加好友」，输入对方的名字或 #号\n"
                         + "· 对方同意后即可聊天")
                 .setPositiveButton("去添加好友",
                         (d, w) -> startActivity(new Intent(this, AddFriendActivity.class)))
@@ -1029,7 +1065,7 @@ public class MainActivity extends Activity {
                     Api.adminCreateUser(user, pass, nick.isEmpty() ? user : nick, new Api.Cb() {
                         @Override public void ok(JSONObject r) {
                             Ui.toast(MainActivity.this, "已创建 " + r.optString("username")
-                                    + "  TiuTiu号 " + r.optString("no"));
+                                    + "  #" + r.optString("no"));
                         }
                         @Override public void err(String c, String m) {
                             Ui.toast(MainActivity.this, m);
@@ -1040,10 +1076,30 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private boolean resumeChecked = false;
+
     @Override protected void onResume() {
         super.onResume();
         running = true;
+        if (!resumeChecked) { resumeChecked = true; }
+        else if (!Notifier.allowed(this)) { Notifier.requestPermission(this); }
         checkNotices();
+        if (!getSharedPreferences("me_no", MODE_PRIVATE).getBoolean("shown", false)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("你的 TiuTiu号")
+                    .setMessage("#" + myNo() + "\n\n这是登录用的号码，请记好。")
+                    .setPositiveButton("记住了", (d, w) -> getSharedPreferences("me_no", MODE_PRIVATE)
+                            .edit().putBoolean("shown", true).apply())
+                    .setCancelable(false)
+                    .show();
+        }
+        Updater.check(this, new Updater.Callback() {
+            @Override public void found(String version) {
+                pendingUpdate = version;
+                Updater.prompt(MainActivity.this, version);
+            }
+            @Override public void none() { pendingUpdate = ""; }
+        });
         poll.post(pollTask);
         if (tab == 0) loadChats();
         else if (tab == 1) loadFriends();
@@ -1053,5 +1109,10 @@ public class MainActivity extends Activity {
         super.onPause();
         running = false;
         poll.removeCallbacks(pollTask);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        Notifier.onPermissionResult(this, code, results);
     }
 }
