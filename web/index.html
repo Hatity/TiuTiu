@@ -46,7 +46,7 @@
     <h1 class="hero-title">TiuTiu <span>轻松做自己</span></h1>
     <p class="hero-sub">即时通讯 · 单聊、群聊、图片、表情包、文件</p>
 
-    <a class="dl-pill" href="download/TiuTiu.apk" download>
+    <a class="dl-pill" id="dl" href="download/TiuTiu.apk" download>
       <span class="dl-ico" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none"
              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -54,20 +54,20 @@
           <path d="M12 7v9"></path><path d="M8 12.5l4 4 4-4"></path>
         </svg>
       </span>
-      Android 版下载
+      <span id="dlText">Android 版下载</span>
     </a>
 
     <p class="hero-ver">v<span class="js-ver">1.0.0</span> <span class="js-built">2026-12-08</span></p>
     <p class="hero-more">
-      安装包 <span class="js-size">90.4 KB</span> · Android 7.0 及以上
+      安装包 <span id="dlSize">820 KB</span> · <span id="dlReq">Android 7.0 及以上</span>
     </p>
 
     <ul class="platforms">
-      <li class="active"><a href="download/TiuTiu.apk"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.7-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.44.32-4.88.92L5.26 5.9a.4.4 0 1 0-.7.4l1.84 3.18C3.4 11.05 1.5 13.98 1.5 17.3h21c0-3.32-1.9-6.25-4.9-7.82zM7 14.4a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span>Android</span></li>
-      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>iOS</span></li>
-      <li class="active"><a href="download/TiuTiu.exe"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 5.6l7.7-1.06v7.3H3V5.6zm0 12.8l7.7 1.06v-7.2H3v6.14zm8.6 1.2L21 21V12.6h-9.4v7.02zm0-15.2v7.04H21V3l-9.4 1.4z"/></svg><span>Windows</span></a></li>
-      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>macOS</span></li>
-      <li class="soon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-1.9 0-3 1.6-3 3.6 0 1.2-.3 2-.9 2.9C7 10 6 11.6 6 13.4c0 .8.2 1.5.6 2.2-.6.5-1 1.2-1 2 0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6 0-.8-.4-1.5-1-2 .4-.7.6-1.4.6-2.2 0-1.8-1-3.4-2.1-4.9-.6-.9-.9-1.7-.9-2.9C15 3.6 13.9 2 12 2zm-1.6 4.2c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7zm3.2 0c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7z"/></svg><span>Linux</span></li>
+      <li class="plat" data-key="android"><a href="download/TiuTiu.apk"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.7-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.44.32-4.88.92L5.26 5.9a.4.4 0 1 0-.7.4l1.84 3.18C3.4 11.05 1.5 13.98 1.5 17.3h21c0-3.32-1.9-6.25-4.9-7.82zM7 14.4a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span>Android</span></li>
+      <li class="plat soon" data-key="ios"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>iOS</span></li>
+      <li class="plat" data-key="windows"><a href="download/TiuTiu.exe"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 5.6l7.7-1.06v7.3H3V5.6zm0 12.8l7.7 1.06v-7.2H3v6.14zm8.6 1.2L21 21V12.6h-9.4v7.02zm0-15.2v7.04H21V3l-9.4 1.4z"/></svg><span>Windows</span></a></li>
+      <li class="plat soon" data-key="mac"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>macOS</span></li>
+      <li class="plat soon" data-key="linux"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-1.9 0-3 1.6-3 3.6 0 1.2-.3 2-.9 2.9C7 10 6 11.6 6 13.4c0 .8.2 1.5.6 2.2-.6.5-1 1.2-1 2 0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6 0-.8-.4-1.5-1-2 .4-.7.6-1.4.6-2.2 0-1.8-1-3.4-2.1-4.9-.6-.9-.9-1.7-.9-2.9C15 3.6 13.9 2 12 2zm-1.6 4.2c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7zm3.2 0c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7z"/></svg><span>Linux</span></li>
     </ul>
 
     <footer class="hero-foot">
@@ -248,5 +248,84 @@
     .catch(function () {});
 })();
 </script>
+
+<script>
+(function () {
+  var DATA = {
+    android: { text: "Android 版下载", file: "download/TiuTiu.apk", size: "820 KB",
+               req: "Android 7.0 及以上", ok: true },
+    windows: { text: "Windows 版下载", file: "download/TiuTiu.exe", size: "29.5 KB",
+               req: "Windows 7 及以上", ok: true },
+    ios:     { text: "iOS 版暂未支持", file: "", size: "—", req: "敬请期待", ok: false },
+    mac:     { text: "macOS 版暂未支持", file: "", size: "—", req: "敬请期待", ok: false },
+    linux:   { text: "Linux 版暂未支持", file: "", size: "—", req: "敬请期待", ok: false }
+  };
+
+  function detect() {
+    var ua = navigator.userAgent || "";
+    if (/Windows/i.test(ua)) return "windows";
+    if (/Android/i.test(ua)) return "android";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "ios";
+    if (/Macintosh|Mac OS X/i.test(ua)) return "mac";
+    if (/Linux/i.test(ua)) return "linux";
+    return "android";
+  }
+
+  function apply(key) {
+    var d = DATA[key] || DATA.android;
+    var pill = document.getElementById("dl");
+    var text = document.getElementById("dlText");
+    var size = document.getElementById("dlSize");
+    var req = document.getElementById("dlReq");
+    if (!pill || !text) return;
+
+    text.textContent = d.text;
+    if (size) size.textContent = d.size;
+    if (req) req.textContent = d.req;
+
+    if (d.ok) {
+      pill.setAttribute("href", d.file);
+      pill.setAttribute("download", "");
+      pill.style.opacity = "1";
+      pill.style.pointerEvents = "auto";
+    } else {
+      pill.removeAttribute("href");
+      pill.removeAttribute("download");
+      pill.style.opacity = ".55";
+      pill.style.pointerEvents = "none";
+    }
+
+    var items = document.querySelectorAll(".platforms .plat");
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var on = it.getAttribute("data-key") === key;
+      it.classList.toggle("active", on);
+      it.classList.remove("soon");
+      if (!DATA[it.getAttribute("data-key")].ok) it.classList.add("soon");
+    }
+  }
+
+  function bind() {
+    var items = document.querySelectorAll(".platforms .plat");
+    for (var i = 0; i < items.length; i++) {
+      (function (it) {
+        var key = it.getAttribute("data-key");
+        it.style.cursor = "pointer";
+        it.addEventListener("click", function (e) {
+          e.preventDefault();
+          apply(key);
+          try { localStorage.setItem("tiutiu_plat", key); } catch (err) {}
+        });
+      })(items[i]);
+    }
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem("tiutiu_plat"); } catch (e) {}
+  apply(saved || detect());
+  bind();
+})();
+</script>
 </body>
+
 </html>
