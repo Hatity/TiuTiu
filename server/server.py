@@ -238,6 +238,20 @@ def init_db():
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_number "
               "ON users(number) WHERE number IS NOT NULL AND number<>''")
 
+    c.execute("""CREATE TABLE IF NOT EXISTS notices(
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        title       TEXT DEFAULT '',
+        body        TEXT DEFAULT '',
+        sender_id   INTEGER DEFAULT 0,
+        created_at  INTEGER DEFAULT 0
+    )""")
+    c.execute("""CREATE TABLE IF NOT EXISTS notice_reads(
+        notice_id   INTEGER NOT NULL,
+        user_id     INTEGER NOT NULL,
+        read_at     INTEGER DEFAULT 0,
+        PRIMARY KEY(notice_id, user_id)
+    )""")
+
     ucols = [r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()]
     if "mute_reason" not in ucols:
         c.execute("ALTER TABLE users ADD COLUMN mute_reason TEXT DEFAULT ''")
@@ -1547,6 +1561,49 @@ class Api:
 
 
     # ---------- 群公告 / 成员 ----------
+    # ---------- 通知公告 ----------
+    def notices(self, uid):
+        rows = self.c.execute(
+            "SELECT n.* FROM notices n "
+            "WHERE NOT EXISTS (SELECT 1 FROM notice_reads r "
+            "                  WHERE r.notice_id=n.id AND r.user_id=?) "
+            "ORDER BY n.id DESC LIMIT 20", (uid,)).fetchall()
+        return 200, "OK", [{
+            "id": r["id"],
+            "title": r["title"] or "通知",
+            "body": r["body"] or "",
+            "created_at": r["created_at"],
+        } for r in rows]
+
+    def notice_read(self, uid, d):
+        ids = d.get("ids") or []
+        if not isinstance(ids, list):
+            ids = []
+        t = now()
+        for nid in ids:
+            try:
+                self.c.execute(
+                    "INSERT OR IGNORE INTO notice_reads(notice_id,user_id,read_at) VALUES(?,?,?)",
+                    (int(nid), uid, t))
+            except Exception:
+                pass
+        self.c.commit()
+        return 200, "OK", {"read": len(ids)}
+
+    def admin_notice(self, uid, d):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        title = (d.get("title") or "").strip()[:40] or "通知"
+        body = (d.get("body") or "").strip()[:500]
+        if not body:
+            return 400, "EMPTY", "内容不能为空"
+        cur = self.c.execute(
+            "INSERT INTO notices(title,body,sender_id,created_at) VALUES(?,?,?,?)",
+            (title, body, uid, now()))
+        self.c.commit()
+        return 200, "OK", {"id": cur.lastrowid, "title": title, "body": body}
+
+
     def set_notice(self, uid, cid, d):
         chat = self.c.execute("SELECT * FROM chats WHERE id=?", (cid,)).fetchone()
         if not chat:
@@ -1791,6 +1848,16 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith("/api/files/"):
             return self.serve_file(p.split("/")[-1])
 
+        if p == "/api/notices":
+            uid2 = self._auth()
+            if not uid2:
+                return self.err(401, "UNAUTHORIZED", "请先登录")
+            api2 = Api(self)
+            try:
+                return self._ret(api2.notices(uid2))
+            finally:
+                api2.c.close()
+
         uid = self._auth()
         if not uid:
             return self.err(401, "UNAUTHORIZED", "请先登录")
@@ -1913,6 +1980,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._ret(api.admin_broadcast(uid, d))
             if p == "/api/reports":
                 return self._ret(api.report(uid, d))
+            if p == "/api/admin/notices":
+                return self._ret(api.admin_notice(uid, d))
             m = re.fullmatch(r"/api/admin/reports/(\d+)/resolve", p)
             if m:
                 return self._ret(api.admin_resolve_report(uid, int(m.group(1)), d))
@@ -1955,6 +2024,8 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/chats/(\d+)/members/(\d+)/remove", p)
             if m:
                 return self._ret(api.kick_member(uid, int(m.group(1)), int(m.group(2)), d))
+            if p == "/api/notices/read":
+                return self._ret(api.notice_read(uid, d))
             return self.err(404, "NOT_FOUND", "接口不存在")
         finally:
             api.c.close()

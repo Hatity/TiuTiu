@@ -40,7 +40,7 @@ Get-ChildItem $srcCopy -Filter *.java -Recurse | ForEach-Object {
 # 管理端 manifest
 $mf = Get-Content (Join-Path $Proj "AndroidManifest.xml") -Raw -Encoding UTF8
 $mf = $mf -replace 'package="org\.natity\.chat"', 'package="org.natity.chat.admin"'
-$mf = $mf -replace 'android:versionName="[^"]*"', 'android:versionName="4.1.0"'
+$mf = $mf -replace 'android:versionName="[^"]*"', 'android:versionName="4.2.0"'
 $mf = $mf -replace 'android:label="[^"]*"', 'android:label="TiuTiu 管理端"'
 $mfPath = Join-Path $Out "AndroidManifest.xml"
 [IO.File]::WriteAllText($mfPath, $mf, (New-Object Text.UTF8Encoding($false)))

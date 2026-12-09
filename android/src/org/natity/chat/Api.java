@@ -398,6 +398,20 @@ public class Api {
         runObj("POST", "/api/chats/" + chatId + "/leave", new JSONObject(), cb);
     }
 
+    public static void notices(ArrCb cb) { runArr("/api/notices", cb); }
+
+    public static void markNoticesRead(java.util.List<Integer> ids, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("ids", new org.json.JSONArray(ids)); } catch (Exception ignored) {}
+        runObj("POST", "/api/notices/read", b, cb);
+    }
+
+    public static void adminNotice(String title, String body, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("title", title); b.put("body", body); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/notices", b, cb);
+    }
+
     public static void logoutRemote() {
         runObj("POST", "/api/auth/logout", new JSONObject(), new Cb() {
             public void ok(JSONObject d) {}

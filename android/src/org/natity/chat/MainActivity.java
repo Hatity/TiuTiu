@@ -299,6 +299,49 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private boolean noticeShown = false;
+
+    private void checkNotices() {
+        if (noticeShown) return;
+        Api.notices(new Api.ArrCb() {
+            @Override public void ok(JSONArray arr) {
+                if (arr.length() == 0) return;
+                showNotices(arr);
+            }
+            @Override public void err(String c, String msg) {}
+        });
+    }
+
+    private void showNotices(JSONArray arr) {
+        if (isFinishing() || noticeShown) return;
+        noticeShown = true;
+
+        StringBuilder sb = new StringBuilder();
+        final java.util.List<Integer> ids = new java.util.ArrayList<>();
+        String title = "通知";
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            ids.add(o.optInt("id"));
+            if (i == 0) title = o.optString("title", "通知");
+            sb.append(o.optString("body")).append("\n\n");
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(sb.toString().trim())
+                .setPositiveButton("知道了", (d, w) -> {
+                    Api.markNoticesRead(ids, new Api.Cb() {
+                        @Override public void ok(JSONObject r) {}
+                        @Override public void err(String c, String m) {}
+                    });
+                    noticeShown = false;
+                })
+                .setCancelable(false)
+                .show();
+    }
+
     private void notifyNewMessages(List<Models.Chat> list,
                                    java.util.Set<Integer> mutedIds) {
         for (Models.Chat c : list) {
@@ -1000,6 +1043,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         running = true;
+        checkNotices();
         poll.post(pollTask);
         if (tab == 0) loadChats();
         else if (tab == 1) loadFriends();

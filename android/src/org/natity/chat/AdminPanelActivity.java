@@ -81,6 +81,23 @@ public class AdminPanelActivity extends Activity {
             @Override public void err(String c, String m) { }
         });
 
+        // 发布通知
+        TextView notice = new TextView(this);
+        notice.setText("发布通知");
+        notice.setTextSize(12.5f);
+        notice.setTextColor(0xFFFFFFFF);
+        notice.setGravity(Gravity.CENTER);
+        notice.setPadding(dp(14), dp(7), dp(14), dp(7));
+        notice.setBackgroundColor(0xFF0A84FF);
+        android.widget.LinearLayout.LayoutParams nlp =
+                new android.widget.LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.setMargins(0, dp(4), 0, dp(10));
+        notice.setLayoutParams(nlp);
+        notice.setOnClickListener(v -> sendNotice());
+        head.addView(notice);
+
         // 页签
         tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -275,6 +292,33 @@ public class AdminPanelActivity extends Activity {
         return row;
     }
 
+
+    private void sendNotice() {
+        final EditText title = new EditText(this);
+        title.setHint("标题，例如：版本更新");
+        final EditText body = new EditText(this);
+        body.setHint("内容");
+        body.setMinLines(3);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), 0);
+        box.addView(title);
+        box.addView(body);
+
+        new AlertDialog.Builder(this)
+                .setTitle("发布通知")
+                .setMessage("所有用户下次进入 App 时会看到")
+                .setView(box)
+                .setPositiveButton("发布", (d, w) -> Api.adminNotice(
+                        title.getText().toString().trim(),
+                        body.getText().toString().trim(), new Api.Cb() {
+                            @Override public void ok(JSONObject r) { toast("已发布"); }
+                            @Override public void err(String c, String m) { toast(m); }
+                        }))
+                .setNegativeButton("取消", null)
+                .show();
+    }
 
     private void banDialog(int target, String name) {
         final EditText reason = new EditText(this);
