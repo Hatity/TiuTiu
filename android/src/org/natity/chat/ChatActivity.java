@@ -35,6 +35,8 @@ import java.util.List;
 /** 聊天窗口 */
 public class ChatActivity extends Activity {
 
+    public static int openedChatId = 0;
+
     private static final int REQ_IMAGE = 1001;
     private static final int REQ_FILE = 1002;
 
@@ -73,6 +75,8 @@ public class ChatActivity extends Activity {
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         chatId = getIntent().getIntExtra("chat_id", 0);
+        openedChatId = chatId;
+        Notifier.clear(this, chatId);
         title = getIntent().getStringExtra("title");
         if (title == null) title = "聊天";
         isGroup = getIntent().getBooleanExtra("is_group", false);
@@ -473,7 +477,7 @@ public class ChatActivity extends Activity {
                     lastId = msgs.get(msgs.size() - 1).id;
                     adapter.append(msgs);
                     scrollBottom();
-                    Sound.play(ChatActivity.this, "recv");
+                    // 提示音交由系统通知统一播放
                 }
             }
             @Override public void err(String c, String m) {}
@@ -489,7 +493,7 @@ public class ChatActivity extends Activity {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
         input.setText("");
-        Sound.play(this, "send");
+        // 发送不再播放声音
         Api.send(chatId, "text", text, "", new Api.Cb() {
             @Override public void ok(JSONObject d) {
                 Models.Msg m = Models.Msg.parse(d);
@@ -668,5 +672,10 @@ public class ChatActivity extends Activity {
         super.onPause();
         running = false;
         poll.removeCallbacksAndMessages(null);
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        if (openedChatId == chatId) openedChatId = 0;
     }
 }

@@ -45,7 +45,7 @@ public class SettingsActivity extends Activity {
             boolean on = !Sound.enabled(this);
             Sound.setEnabled(this, on);
             soundValue.setText(on ? "已开启" : "已关闭");
-            if (on) Sound.play(this, "tap");
+            if (on) Sound.play(this, "notify");
         });
 
         // 字体大小
@@ -87,7 +87,7 @@ public class SettingsActivity extends Activity {
         View aboutRow = row(group2, "关于 TiuTiu", UiKit.text(this, "3.1.0", 13.5f, 0xFF8A9099, false));
         aboutRow.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("关于 TiuTiu")
-                .setMessage("版本 4.2.0\n\nTiuTiu 即时通讯\n"
+                .setMessage("版本 4.3.0\n\nTiuTiu 即时通讯\n"
                         + "官网：tt.natity.org\n"
                         + "服务端：Natity 自建\n\n"
                         + "客户端不含广告与统计 SDK。")

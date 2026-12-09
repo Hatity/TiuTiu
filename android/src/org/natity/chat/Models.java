@@ -50,6 +50,7 @@ public class Models {
         public String fileId = "";
         public long createdAt;
         public int recalled;
+        public String senderName = "";
 
         public static Msg parse(JSONObject o) {
             Msg m = new Msg();
@@ -61,6 +62,7 @@ public class Models {
             m.fileId = o.optString("file_id");
             m.createdAt = o.optLong("created_at");
             m.recalled = o.optInt("recalled", 0);
+            m.senderName = o.optString("sender_nick", "");
             return m;
         }
 

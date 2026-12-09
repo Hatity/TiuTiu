@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色：黑底白字，类似 X -->
+    <color name="ic_bg">#FF0B0B0C</color>
+    <color name="ic_fg">#FFFFFFFF</color>
+</resources>

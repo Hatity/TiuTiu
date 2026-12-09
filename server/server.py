@@ -238,6 +238,14 @@ def init_db():
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_number "
               "ON users(number) WHERE number IS NOT NULL AND number<>''")
 
+    ucols = [r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+    if "mute_reason" not in ucols:
+        c.execute("ALTER TABLE users ADD COLUMN mute_reason TEXT DEFAULT ''")
+    if "mute_until" not in ucols:
+        c.execute("ALTER TABLE users ADD COLUMN mute_until INTEGER DEFAULT 0")
+    if "deleted" not in ucols:
+        c.execute("ALTER TABLE users ADD COLUMN deleted INTEGER DEFAULT 0")
+
     ccols = [r["name"] for r in c.execute("PRAGMA table_info(chats)").fetchall()]
     if "notice" not in ccols:
         c.execute("ALTER TABLE chats ADD COLUMN notice TEXT DEFAULT ''")
@@ -316,6 +324,7 @@ def row_msg(r) -> dict:
         "file_id": r["file_id"] or "",
         "created_at": r["created_at"],
         "recalled": recalled,
+        "sender_nick": (r["sender_nick"] if "sender_nick" in r.keys() else "") or "",
     }
     if recalled:
         d["recall_reason"] = (r["recall_reason"] or "") if "recall_reason" in r.keys() else ""
@@ -439,6 +448,8 @@ def assign_number(c, uid, prefer: str = "") -> str:
 
 
 
+NAME_RE = re.compile(r"[^\s\x00-\x1f]{2,15}")
+
 OFFICIAL_GROUP_TITLE = "TiuTiu 用户群"
 
 
@@ -536,11 +547,11 @@ class Api:
 
     # ---------- 认证 ----------
     def register(self, d):
-        u = (d.get("username") or "").strip()
+        u = (d.get("name") or d.get("username") or "").strip()
         p = d.get("password") or ""
-        nick = (d.get("nickname") or u).strip()[:15] or u[:15]
-        if not re.fullmatch(r"[A-Za-z0-9_]{4,12}", u):
-            return 400, "BAD_USERNAME", "用户名只能是 4-12 位字母数字下划线"
+        nick = u[:15]
+        if not NAME_RE.fullmatch(u):
+            return 400, "BAD_NAME", "名字需要 2-15 个字，不能包含空格"
         if len(p) < 6:
             return 400, "BAD_PASSWORD", "密码至少 6 位"
         salt = secrets.token_hex(16)
@@ -551,7 +562,7 @@ class Api:
             )
             self.c.commit()
         except sqlite3.IntegrityError:
-            return 400, "USERNAME_TAKEN", "用户名已被占用"
+            return 400, "NAME_TAKEN", "这个名字已经有人用了"
         uid = self.c.execute("SELECT id FROM users WHERE username=?", (u,)).fetchone()["id"]
         try:
             assign_number(self.c, uid)
@@ -578,6 +589,7 @@ class Api:
         p = d.get("password") or ""
         if u.startswith("#"):
             u = u[1:].strip()
+        u = u[:15]
         r = self.c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
         if not r and u.isdigit():
             # 1-3 位数字视为特殊账号（#0-#3），8 位为普通 TiuTiu号
@@ -857,7 +869,9 @@ class Api:
     def _chat_view(self, c, uid):
         cid = c["id"]
         last = self.c.execute(
-            "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 1", (cid,)).fetchone()
+            "SELECT m.*, u.nickname AS sender_nick FROM messages m "
+            "LEFT JOIN users u ON u.id=m.sender_id "
+            "WHERE m.chat_id=? ORDER BY m.id DESC LIMIT 1", (cid,)).fetchone()
         members = self.c.execute("""
             SELECT u.* FROM chat_members m JOIN users u ON u.id=m.user_id WHERE m.chat_id=?
         """, (cid,)).fetchall()
@@ -956,16 +970,19 @@ class Api:
         limit = min(int(q.get("limit", ["50"])[0] or 50), 200)
         if after:
             rows = self.c.execute(
-                "SELECT * FROM messages WHERE chat_id=? AND id>? ORDER BY id ASC LIMIT ?",
+                "SELECT m.*, u.nickname AS sender_nick FROM messages m LEFT JOIN users u ON u.id=m.sender_id "
+            "WHERE m.chat_id=? AND m.id>? ORDER BY m.id ASC LIMIT ?",
                 (cid, int(after), limit)).fetchall()
         elif before:
             rows = self.c.execute(
-                "SELECT * FROM messages WHERE chat_id=? AND id<? ORDER BY id DESC LIMIT ?",
+                "SELECT m.*, u.nickname AS sender_nick FROM messages m LEFT JOIN users u ON u.id=m.sender_id "
+            "WHERE m.chat_id=? AND m.id<? ORDER BY m.id DESC LIMIT ?",
                 (cid, int(before), limit)).fetchall()
             rows = list(reversed(rows))
         else:
             rows = self.c.execute(
-                "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT ?",
+                "SELECT m.*, u.nickname AS sender_nick FROM messages m LEFT JOIN users u ON u.id=m.sender_id "
+            "WHERE m.chat_id=? ORDER BY m.id DESC LIMIT ?",
                 (cid, limit)).fetchall()
             rows = list(reversed(rows))
         return 200, "OK", [row_msg(r) for r in rows]
@@ -999,7 +1016,8 @@ class Api:
             self._maybe_bot_reply(uid, cid, content if mtype == "text" else "[非文本消息]")
         except Exception:
             pass
-        r = self.c.execute("SELECT * FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
+        r = self.c.execute("SELECT m.*, u.nickname AS sender_nick FROM messages m "
+                           "LEFT JOIN users u ON u.id=m.sender_id WHERE m.id=?", (cur.lastrowid,)).fetchone()
         return 200, "OK", row_msg(r)
 
     def updates(self, uid, q):
@@ -1249,7 +1267,8 @@ class Api:
             "VALUES(?,?,?,?,?,?)", (cid, sid, "text", text, "", t))
         self.c.execute("UPDATE chats SET updated_at=? WHERE id=?", (t, cid))
         self.c.commit()
-        r = self.c.execute("SELECT * FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
+        r = self.c.execute("SELECT m.*, u.nickname AS sender_nick FROM messages m "
+                           "LEFT JOIN users u ON u.id=m.sender_id WHERE m.id=?", (cur.lastrowid,)).fetchone()
         return 200, "OK", row_msg(r)
 
     def admin_broadcast(self, uid, d):
@@ -1381,15 +1400,16 @@ class Api:
     def admin_create_user(self, uid, d):
         if not self._need_admin(uid):
             return 403, "FORBIDDEN", "需要管理员权限"
-        username = (d.get("username") or "").strip()
+        username = (d.get("name") or d.get("username") or "").strip()[:15]
         password = (d.get("password") or "").strip()
-        nickname = (d.get("nickname") or "").strip()[:15] or username[:15]
-        if not re.fullmatch(r"[A-Za-z0-9_]{4,12}", username):
-            return 400, "BAD_USERNAME", "用户名 4-12 位字母数字下划线"
+        nickname = username
+        if not NAME_RE.fullmatch(username):
+            return 400, "BAD_NAME", "名字需要 2-15 个字，不能包含空格"
         if len(password) < 6:
             return 400, "BAD_PASSWORD", "密码至少 6 位"
-        if self.c.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
-            return 400, "USERNAME_TAKEN", "用户名已存在"
+        if self.c.execute("SELECT 1 FROM users WHERE username=? AND deleted=0",
+                          (username,)).fetchone():
+            return 400, "NAME_TAKEN", "这个名字已经有人用了"
         salt = secrets.token_hex(16)
         cur = self.c.execute(
             "INSERT INTO users(username,nickname,salt,pwd,role,created_at) "
@@ -1429,13 +1449,22 @@ class Api:
 
         mode = (d.get("mode") or "").strip()
         if mode == "mute":
-            self.c.execute("UPDATE users SET muted=1 WHERE id=?", (target,))
+            minutes = int(d.get("minutes") or 0)
+            reason = (d.get("reason") or "").strip()[:120]
+            until = (now() + minutes * 60) if minutes > 0 else 0
+            self.c.execute(
+                "UPDATE users SET muted=1, mute_reason=?, mute_until=? WHERE id=?",
+                (reason, until, target))
             self.c.commit()
             return 200, "OK", self._user(target)
         if mode == "unmute":
-            self.c.execute("UPDATE users SET muted=0 WHERE id=?", (target,))
+            self.c.execute(
+                "UPDATE users SET muted=0, mute_reason='', mute_until=0 WHERE id=?",
+                (target,))
             self.c.commit()
             return 200, "OK", self._user(target)
+        if mode == "delete":
+            return self.admin_delete_user(uid, target)
 
         banned = 1 if d.get("banned", True) else 0
         reason = (d.get("reason") or "").strip()[:120]
@@ -1450,6 +1479,39 @@ class Api:
             self.c.execute("DELETE FROM tokens WHERE user_id=?", (target,))
         self.c.commit()
         return 200, "OK", self._user(target)
+
+
+    def admin_delete_user(self, uid, target):
+        if not self._need_admin(uid):
+            return 403, "FORBIDDEN", "需要管理员权限"
+        if target == uid:
+            return 400, "SELF", "不能删除自己"
+        r = self.c.execute("SELECT * FROM users WHERE id=?", (target,)).fetchone()
+        if not r:
+            return 404, "NOT_FOUND", "用户不存在"
+        if (r["role"] or "") == "admin":
+            return 403, "ADMIN", "不能删除管理员"
+
+        name = r["nickname"] or r["username"]
+        # 退出所有会话
+        chats = self.c.execute(
+            "SELECT chat_id FROM chat_members WHERE user_id=?", (target,)).fetchall()
+        self.c.execute("DELETE FROM chat_members WHERE user_id=?", (target,))
+        for row in chats:
+            cid = row["chat_id"]
+            left = self.c.execute(
+                "SELECT COUNT(*) n FROM chat_members WHERE chat_id=?", (cid,)).fetchone()["n"]
+            if left == 0:
+                self.c.execute("DELETE FROM messages WHERE chat_id=?", (cid,))
+                self.c.execute("DELETE FROM chats WHERE id=?", (cid,))
+        self.c.execute("DELETE FROM tokens WHERE user_id=?", (target,))
+        self.c.execute("DELETE FROM favorites WHERE user_id=?", (target,))
+        self.c.execute(
+            "UPDATE users SET deleted=1, banned=1, ban_reason=?, number=NULL, "
+            "username=username||'_del_'||id WHERE id=?",
+            (f"账号已被管理员删除（{name}）", target))
+        self.c.commit()
+        return 200, "OK", {"deleted": target}
 
     def admin_recall(self, uid, mid, d):
         if not self._need_admin(uid):
@@ -1469,7 +1531,8 @@ class Api:
             return 403, "FORBIDDEN", "需要管理员权限"
         limit = min(int(q.get("limit", ["100"])[0] or 100), 300)
         rows = self.c.execute(
-            "SELECT * FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT ?",
+            "SELECT m.*, u.nickname AS sender_nick FROM messages m LEFT JOIN users u ON u.id=m.sender_id "
+            "WHERE m.chat_id=? ORDER BY m.id DESC LIMIT ?",
             (cid, limit)).fetchall()
         names = {}
         for m in self.c.execute(

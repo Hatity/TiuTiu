@@ -54,7 +54,7 @@ public class SetupProfileActivity extends Activity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("头像可以不设置，昵称和性别可以随时改");
+        sub.setText("头像可以不设置，名字可以随时改");
         sub.setTextSize(12.5f);
         sub.setTextColor(0xFF7C838D);
         sub.setGravity(Gravity.CENTER);
@@ -95,19 +95,6 @@ public class SetupProfileActivity extends Activity {
         root.addView(etNick, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView genderLabel = new TextView(this);
-        genderLabel.setText("性别");
-        genderLabel.setTextSize(13);
-        genderLabel.setTextColor(0xFF101114);
-        genderLabel.setPadding(0, dp(18), 0, dp(6));
-        root.addView(genderLabel);
-
-        LinearLayout genders = new LinearLayout(this);
-        genders.setOrientation(LinearLayout.HORIZONTAL);
-        genderSecret = genderChip(genders, "不愿透露", "secret");
-        genderMale = genderChip(genders, "男", "male");
-        genderFemale = genderChip(genders, "女", "female");
-        root.addView(genders);
 
         Button done = new Button(this);
         done.setText("进入 TiuTiu");
@@ -202,7 +189,6 @@ public class SetupProfileActivity extends Activity {
         JSONObject body = new JSONObject();
         try {
             body.put("nickname", nick);
-            body.put("gender", gender);
             body.put("profile_done", 1);
             if (!avatarPath.isEmpty()) body.put("avatar", avatarPath);
         } catch (Exception ignored) {}

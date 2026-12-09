@@ -133,20 +133,19 @@ public class AdminPanelActivity extends Activity {
     private void buildUsers() {
         LinearLayout create = card("新建账号");
         content.addView(create);
-        final EditText cu = field(create, "昵称（登录用，字母数字 4-12 位）");
+        final EditText cu = field(create, "名字（2-15 字）");
         final EditText cp = field(create, "密码（≥6 位）");
-        final EditText cn = field(create, "显示昵称（可留空，默认同登录名）");
+        
         Button cb = primary(create, "创建账号");
         cb.setOnClickListener(v -> {
             String u = cu.getText().toString().trim();
             String p = cp.getText().toString().trim();
-            String n = cn.getText().toString().trim();
             if (u.isEmpty() || p.isEmpty()) { toast("昵称和密码必填"); return; }
             cb.setEnabled(false);
-            Api.adminCreateUser(u, p, n.isEmpty() ? u : n, new Api.Cb() {
+            Api.adminCreateUser(u, p, "", new Api.Cb() {
                 @Override public void ok(JSONObject d) {
                     cb.setEnabled(true);
-                    cu.setText(""); cp.setText(""); cn.setText("");
+                    cu.setText(""); cp.setText("");
                     toast("已创建 " + d.optString("nickname") + "  TiuTiu号 " + d.optString("no"));
                     selectTab(0);
                 }
@@ -226,46 +225,121 @@ public class AdminPanelActivity extends Activity {
         TextView meta = new TextView(this);
         int banned = u.optInt("banned"), muted = u.optInt("muted");
         String tag = "admin".equals(role) ? " · 管理员" : "service".equals(role) ? " · 官方" : "";
-        String g = u.optString("gender");
-        String genderTxt = "male".equals(g) ? " · 男" : "female".equals(g) ? " · 女" : "";
-        meta.setText((banned == 1 ? "已封禁" : muted == 1 ? "已禁言" : "正常") + genderTxt + tag);
+        meta.setText((banned == 1 ? "已封禁" : muted == 1 ? "已禁言" : "正常") + tag);
         meta.setTextSize(11);
         meta.setTextColor(banned == 1 ? 0xFFD93025 : muted == 1 ? 0xFFE8A33D : 0xFF7C838D);
         col.addView(meta);
         row.addView(col);
 
         if (!"admin".equals(role) && !"service".equals(role)) {
+            final int target = u.optInt("id");
+
             Button mute = tiny(muted == 1 ? "解禁言" : "禁言", 0xFFE8A33D);
-            mute.setOnClickListener(v -> Api.adminMute(u.optInt("id"), muted != 1, new Api.Cb() {
-                @Override public void ok(JSONObject d) { toast("已更新"); selectTab(0); }
-                @Override public void err(String c, String m) { toast(m); }
-            }));
+            mute.setOnClickListener(v -> {
+                if (muted == 1) {
+                    Api.adminUnmute(target, new Api.Cb() {
+                        @Override public void ok(JSONObject d) { toast("已解禁言"); selectTab(0); }
+                        @Override public void err(String c, String m) { toast(m); }
+                    });
+                } else {
+                    muteDialog(target, u.optString("nickname"));
+                }
+            });
             row.addView(mute);
 
             Button ban = tiny(banned == 1 ? "解封" : "封禁", banned == 1 ? 0xFF18A058 : 0xFFD93025);
             ban.setOnClickListener(v -> {
                 if (banned == 1) {
-                    Api.adminBan(u.optInt("id"), false, "", 0, new Api.Cb() {
+                    Api.adminBan(target, "ban", "", 0, new Api.Cb() {
                         @Override public void ok(JSONObject d) { toast("已解封"); selectTab(0); }
                         @Override public void err(String c, String m) { toast(m); }
                     });
                 } else {
-                    final EditText et = new EditText(this);
-                    et.setHint("封禁原因");
-                    new AlertDialog.Builder(this)
-                            .setTitle("封禁 " + u.optString("nickname"))
-                            .setView(et)
-                            .setPositiveButton("封 7 天", (d, w) -> Api.adminBan(u.optInt("id"), true,
-                                    et.getText().toString().trim(), 7, new Api.Cb() {
-                                        @Override public void ok(JSONObject x) { toast("已封禁"); selectTab(0); }
-                                        @Override public void err(String c, String m) { toast(m); }
-                                    }))
-                            .setNegativeButton("取消", null).show();
+                    banDialog(target, u.optString("nickname"));
                 }
             });
             row.addView(ban);
+
+            Button del = tiny("删除", 0xFF7C838D);
+            del.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("删除账号")
+                    .setMessage("确定删除「" + u.optString("nickname") + "」？\n\n"
+                            + "该账号会被移出所有会话并永久停用，名字可以重新使用。")
+                    .setPositiveButton("删除", (d, w) -> Api.adminDelete(target, new Api.Cb() {
+                        @Override public void ok(JSONObject x) { toast("已删除"); selectTab(0); }
+                        @Override public void err(String c, String m) { toast(m); }
+                    }))
+                    .setNegativeButton("取消", null).show());
+            row.addView(del);
         }
         return row;
+    }
+
+
+    private void banDialog(int target, String name) {
+        final EditText reason = new EditText(this);
+        reason.setHint("封禁原因");
+        final EditText days = new EditText(this);
+        days.setHint("封禁天数（0 表示永久）");
+        days.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), 0);
+        box.addView(reason);
+        box.addView(days);
+
+        new AlertDialog.Builder(this)
+                .setTitle("封禁 " + name)
+                .setView(box)
+                .setPositiveButton("确定", (d, w) -> {
+                    final int n;
+                    int tmp = 0;
+                    try { tmp = Integer.parseInt(days.getText().toString().trim()); } catch (Exception ignored) {}
+                    n = tmp;
+                    Api.adminBan(target, "ban", reason.getText().toString().trim(), n, new Api.Cb() {
+                        @Override public void ok(JSONObject x) {
+                            toast(n > 0 ? ("已封禁 " + n + " 天") : "已永久封禁");
+                            selectTab(0);
+                        }
+                        @Override public void err(String c, String m) { toast(m); }
+                    });
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void muteDialog(int target, String name) {
+        final EditText reason = new EditText(this);
+        reason.setHint("禁言原因");
+        final EditText minutes = new EditText(this);
+        minutes.setHint("禁言分钟数（0 表示永久）");
+        minutes.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), 0);
+        box.addView(reason);
+        box.addView(minutes);
+
+        new AlertDialog.Builder(this)
+                .setTitle("禁言 " + name)
+                .setView(box)
+                .setPositiveButton("确定", (d, w) -> {
+                    final int n;
+                    int tmp = 0;
+                    try { tmp = Integer.parseInt(minutes.getText().toString().trim()); } catch (Exception ignored) {}
+                    n = tmp;
+                    Api.adminMute(target, reason.getText().toString().trim(), n, new Api.Cb() {
+                        @Override public void ok(JSONObject x) {
+                            toast(n > 0 ? ("已禁言 " + n + " 分钟") : "已永久禁言");
+                            selectTab(0);
+                        }
+                        @Override public void err(String c, String m) { toast(m); }
+                    });
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     // ------------------------------------------------------------ 群聊 / 私聊

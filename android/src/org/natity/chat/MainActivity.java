@@ -37,6 +37,8 @@ public class MainActivity extends Activity {
 
     private final Handler poll = new Handler(Looper.getMainLooper());
     private boolean running = true;
+    private final java.util.Map<Integer, Integer> lastMsgId = new java.util.HashMap<>();
+    private boolean notifyPrimed = false;
     private final Runnable pollTask = new Runnable() {
         @Override public void run() {
             if (!running) return;
@@ -47,6 +49,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
+        Notifier.ensureChannel(this);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9001);
+        }
         Api.load(this);
         ImageLoader.init(this);
         if (Api.token.isEmpty()) { finish(); return; }
@@ -282,11 +290,43 @@ public class MainActivity extends Activity {
                 chatAdapter.setMuted(mutedIds);
                 chatAdapter.setData(filtered);
                 chatAdapter.setUnread(unreadOf(filtered));
+                notifyNewMessages(filtered, mutedIds);
             }
             @Override public void err(String c, String m) {
                 Ui.toast(MainActivity.this, m);
             }
         });
+    }
+
+
+    private void notifyNewMessages(List<Models.Chat> list,
+                                   java.util.Set<Integer> mutedIds) {
+        for (Models.Chat c : list) {
+            if (c.last == null) continue;
+            int prev = lastMsgId.containsKey(c.id) ? lastMsgId.get(c.id) : 0;
+            lastMsgId.put(c.id, c.last.id);
+            if (!notifyPrimed) continue;
+            if (c.last.id <= prev) continue;
+            if (c.last.senderId == Api.myId()) continue;
+            if (c.id == ChatActivity.openedChatId) continue;
+            if (mutedIds != null && mutedIds.contains(c.id)) continue;
+
+            String type = c.last.type == null ? "text" : c.last.type;
+            String body;
+            if ("image".equals(type)) body = "[图片]";
+            else if ("sticker".equals(type)) body = "[表情]";
+            else if ("file".equals(type)) body = "[文件] " + c.last.content;
+            else body = c.last.content;
+
+            String title = c.title;
+            if ("group".equals(c.type)) {
+                String who = c.last.senderName == null || c.last.senderName.isEmpty()
+                        ? "群成员" : c.last.senderName;
+                body = who + "：" + body;
+            }
+            Notifier.post(this, c.id, title, body, "group".equals(c.type));
+        }
+        notifyPrimed = true;
     }
 
     // ------------------------------------------------------------ 未读

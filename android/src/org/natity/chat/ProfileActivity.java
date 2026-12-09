@@ -43,11 +43,6 @@ public class ProfileActivity extends Activity {
         UiKit.pad(hint, this, 0, 8, 0, 16);
         body.addView(hint);
 
-        body.addView(UiKit.text(this, "性别", 14, UiKit.TEXT, true));
-        body.addView(UiKit.space(this, 6));
-        LinearLayout genders = UiKit.h(this);
-        genderRow(genders);
-        body.addView(genders);
         body.addView(UiKit.space(this, 14));
         body.addView(UiKit.text(this, "昵称", 14, UiKit.TEXT, true));
         body.addView(UiKit.space(this, 6));
@@ -71,7 +66,7 @@ public class ProfileActivity extends Activity {
         body.addView(UiKit.space(this, 24));
         body.addView(UiKit.text(this, "关于", 14, UiKit.TEXT, true));
         body.addView(UiKit.space(this, 6));
-        body.addView(UiKit.small(this, "TiuTiu 4.2.0 · 即时通讯客户端"));
+        body.addView(UiKit.small(this, "TiuTiu 4.3.0 · 即时通讯客户端"));
         body.addView(UiKit.small(this, "服务端：natity.org · 纯文字/图片/表情/文件"));
 
         root.addView(body);
@@ -85,7 +80,6 @@ public class ProfileActivity extends Activity {
             JSONObject patch = new JSONObject();
             try {
                 patch.put("nickname", nick.getText().toString().trim());
-                if (!pendingGender.isEmpty()) patch.put("gender", pendingGender);
             } catch (Exception ignored) {}
             Api.updateMe(patch, new Api.Cb() {
                 @Override public void ok(JSONObject d) {

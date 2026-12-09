@@ -285,20 +285,20 @@ public class Api {
         runArr(path, cb);
     }
 
-    public static void adminCreateUser(String username, String password, String nickname, Cb cb) {
+    public static void adminCreateUser(String name, String password, String unused, Cb cb) {
         JSONObject b = new JSONObject();
         try {
-            b.put("username", username);
+            b.put("name", name);
             b.put("password", password);
-            b.put("nickname", nickname);
         } catch (Exception ignored) {}
         runObj("POST", "/api/admin/users", b, cb);
     }
 
-    public static void adminBan(int userId, boolean banned, String reason, int days, Cb cb) {
+    public static void adminBan(int userId, String mode, String reason, int days, Cb cb) {
         JSONObject b = new JSONObject();
         try {
-            b.put("banned", banned);
+            b.put("mode", mode);
+            b.put("banned", !"unban".equals(mode));
             b.put("reason", reason);
             b.put("days", days);
         } catch (Exception ignored) {}
@@ -351,9 +351,25 @@ public class Api {
         runArr("/api/admin/users/" + userId + "/chats", cb);
     }
 
-    public static void adminMute(int userId, boolean mute, Cb cb) {
+    public static void adminMute(int userId, String reason, int minutes, Cb cb) {
         JSONObject b = new JSONObject();
-        try { b.put("mode", mute ? "mute" : "unmute"); } catch (Exception ignored) {}
+        try {
+            b.put("mode", "mute");
+            b.put("reason", reason);
+            b.put("minutes", minutes);
+        } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/users/" + userId + "/ban", b, cb);
+    }
+
+    public static void adminUnmute(int userId, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("mode", "unmute"); } catch (Exception ignored) {}
+        runObj("POST", "/api/admin/users/" + userId + "/ban", b, cb);
+    }
+
+    public static void adminDelete(int userId, Cb cb) {
+        JSONObject b = new JSONObject();
+        try { b.put("mode", "delete"); } catch (Exception ignored) {}
         runObj("POST", "/api/admin/users/" + userId + "/ban", b, cb);
     }
 
