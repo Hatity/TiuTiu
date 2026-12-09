@@ -1,0 +1,622 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+[assembly: System.Reflection.AssemblyTitle("TiuTiu")]
+[assembly: System.Reflection.AssemblyDescription("TiuTiu 电脑版")]
+[assembly: System.Reflection.AssemblyProduct("TiuTiu")]
+[assembly: System.Reflection.AssemblyCompany("Natity")]
+[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+
+static class Api
+{
+    public const string Base = "https://tt.natity.org";
+    public static string Token = "";
+    public static Dictionary<string, object> Me;
+    static readonly JavaScriptSerializer Js = new JavaScriptSerializer();
+
+    public static Dictionary<string, object> Call(string path, string method, object body)
+    {
+        HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Base + path);
+        req.Method = method;
+        req.Timeout = 20000;
+        req.UserAgent = "TiuTiu-PC";
+        req.ContentType = "application/json";
+        if (!string.IsNullOrEmpty(Token)) req.Headers["Authorization"] = "Bearer " + Token;
+
+        if (body != null)
+        {
+            string json = Js.Serialize(body);
+            byte[] data = Encoding.UTF8.GetBytes(json);
+            req.ContentLength = data.Length;
+            using (Stream s = req.GetRequestStream()) s.Write(data, 0, data.Length);
+        }
+
+        string text;
+        try
+        {
+            using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
+            using (StreamReader r = new StreamReader(res.GetResponseStream(), Encoding.UTF8))
+                text = r.ReadToEnd();
+        }
+        catch (WebException ex)
+        {
+            if (ex.Response != null)
+                using (StreamReader r = new StreamReader(ex.Response.GetResponseStream(), Encoding.UTF8))
+                    text = r.ReadToEnd();
+            else
+                throw new Exception("连不上服务器");
+        }
+
+        Dictionary<string, object> o = Js.Deserialize<Dictionary<string, object>>(text);
+        if (o == null) throw new Exception("返回内容异常");
+        object ok;
+        if (!o.TryGetValue("ok", out ok) || !(ok is bool && (bool)ok))
+        {
+            object msg;
+            throw new Exception(o.TryGetValue("message", out msg) && msg != null
+                ? msg.ToString() : "请求失败");
+        }
+        object d;
+        return o.TryGetValue("data", out d) ? d as Dictionary<string, object> : null;
+    }
+
+    public static List<object> CallList(string path)
+    {
+        HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Base + path);
+        req.Method = "GET";
+        req.Timeout = 20000;
+        req.UserAgent = "TiuTiu-PC";
+        if (!string.IsNullOrEmpty(Token)) req.Headers["Authorization"] = "Bearer " + Token;
+        string text;
+        using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
+        using (StreamReader r = new StreamReader(res.GetResponseStream(), Encoding.UTF8))
+            text = r.ReadToEnd();
+        Dictionary<string, object> o = Js.Deserialize<Dictionary<string, object>>(text);
+        object d;
+        if (o != null && o.TryGetValue("data", out d)) return d as List<object>;
+        return new List<object>();
+    }
+
+    public static string S(Dictionary<string, object> o, string k)
+    {
+        object v;
+        return o != null && o.TryGetValue(k, out v) && v != null ? v.ToString() : "";
+    }
+    public static int I(Dictionary<string, object> o, string k)
+    {
+        object v;
+        int n;
+        return o != null && o.TryGetValue(k, out v) && v != null && int.TryParse(v.ToString(), out n) ? n : 0;
+    }
+    public static long L(Dictionary<string, object> o, string k)
+    {
+        object v;
+        long n;
+        return o != null && o.TryGetValue(k, out v) && v != null && long.TryParse(v.ToString(), out n) ? n : 0;
+    }
+}
+
+static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        Application.Run(new LoginForm());
+    }
+}
+
+class LoginForm : Form
+{
+    TextBox no = new TextBox();
+    TextBox pwd = new TextBox();
+    Label msg = new Label();
+
+    public LoginForm()
+    {
+        Text = "TiuTiu 登录";
+        ClientSize = new Size(360, 380);
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(14, 16, 19);
+        ForeColor = Color.FromArgb(232, 234, 237);
+
+        Panel logo = new Panel();
+        logo.Size = new Size(64, 64);
+        logo.Location = new Point((360 - 64) / 2, 46);
+        logo.BackColor = Color.Black;
+        logo.Paint += (s, e) =>
+        {
+            using (Font f = new Font("Segoe UI", 32, FontStyle.Bold))
+            using (SolidBrush b = new SolidBrush(Color.White))
+            {
+                SizeF sz = e.Graphics.MeasureString("T", f);
+                e.Graphics.DrawString("T", f, b, (64 - sz.Width) / 2, (64 - sz.Height) / 2 + 2);
+            }
+        };
+        Controls.Add(logo);
+
+        Label title = new Label();
+        title.Text = "TiuTiu";
+        title.Font = new Font("Segoe UI", 20, FontStyle.Bold);
+        title.AutoSize = true;
+        title.Location = new Point(140, 122);
+        Controls.Add(title);
+
+        Label sub = new Label();
+        sub.Text = "电脑版 · 用 TiuTiu号 登录";
+        sub.ForeColor = Color.FromArgb(138, 144, 153);
+        sub.AutoSize = true;
+        sub.Location = new Point(104, 158);
+        Controls.Add(sub);
+
+        no.Location = new Point(34, 200);
+        no.Size = new Size(292, 30);
+        no.BorderStyle = BorderStyle.FixedSingle;
+        no.BackColor = Color.FromArgb(23, 26, 31);
+        no.ForeColor = Color.White;
+        no.Font = new Font("Segoe UI", 11);
+        Controls.Add(no);
+        AddHint(no, "TiuTiu号（如 0 或 #0）", 34, 196);
+
+        pwd.Location = new Point(34, 246);
+        pwd.Size = new Size(292, 30);
+        pwd.BorderStyle = BorderStyle.FixedSingle;
+        pwd.BackColor = Color.FromArgb(23, 26, 31);
+        pwd.ForeColor = Color.White;
+        pwd.Font = new Font("Segoe UI", 11);
+        pwd.UseSystemPasswordChar = true;
+        Controls.Add(pwd);
+        AddHint(pwd, "密码", 34, 242);
+
+        Button go = new Button();
+        go.Text = "登 录";
+        go.Location = new Point(34, 292);
+        go.Size = new Size(292, 40);
+        go.FlatStyle = FlatStyle.Flat;
+        go.FlatAppearance.BorderSize = 0;
+        go.BackColor = Color.FromArgb(10, 132, 255);
+        go.ForeColor = Color.White;
+        go.Font = new Font("Segoe UI", 11, FontStyle.Bold);
+        go.Click += (s, e) => DoLogin();
+        Controls.Add(go);
+
+        msg.ForeColor = Color.FromArgb(240, 68, 56);
+        msg.AutoSize = false;
+        msg.TextAlign = ContentAlignment.MiddleCenter;
+        msg.Location = new Point(24, 338);
+        msg.Size = new Size(312, 26);
+        Controls.Add(msg);
+
+        AcceptButton = go;
+    }
+
+    void AddHint(TextBox box, string hint, int x, int y)
+    {
+        Label l = new Label();
+        l.Text = hint;
+        l.ForeColor = Color.FromArgb(110, 120, 135);
+        l.AutoSize = true;
+        l.Location = new Point(x + 6, y + 6);
+        l.BackColor = box.BackColor;
+        l.Cursor = Cursors.IBeam;
+        l.Click += (s, e) => box.Focus();
+        box.TextChanged += (s, e) => l.Visible = box.Text.Length == 0;
+        box.GotFocus += (s, e) => l.Visible = box.Text.Length == 0;
+        box.LostFocus += (s, e) => l.Visible = box.Text.Length == 0;
+        Controls.Add(l);
+        l.BringToFront();
+    }
+
+    void DoLogin()
+    {
+        string u = no.Text.Trim();
+        string p = pwd.Text;
+        if (u.Length == 0 || p.Length == 0) { msg.Text = "请填 TiuTiu号 和密码"; return; }
+        msg.Text = "登录中…";
+        Cursor = Cursors.WaitCursor;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                var body = new Dictionary<string, object> {
+                    { "username", u }, { "password", p }
+                };
+                var d = Api.Call("/api/auth/login", "POST", body);
+                Api.Token = Api.S(d, "token");
+                var user = new Dictionary<string, object>();
+                object uo;
+                if (d != null && d.TryGetValue("user", out uo)) user = uo as Dictionary<string, object>;
+                Api.Me = user;
+                Invoke((Action)(() =>
+                {
+                    Cursor = Cursors.Default;
+                    new MainForm().Show();
+                    Hide();
+                }));
+            }
+            catch (Exception ex)
+            {
+                Invoke((Action)(() => { Cursor = Cursors.Default; msg.Text = ex.Message; }));
+            }
+        });
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (Application.OpenForms.Count == 0) Application.Exit();
+        base.OnFormClosed(e);
+    }
+}
+
+class ChatItem
+{
+    public int Id;
+    public string Title = "";
+    public string Type = "private";
+    public int Members;
+    public string Preview = "";
+    public string Time = "";
+    public override string ToString() { return Title; }
+}
+
+class MainForm : Form
+{
+    ListBox list = new ListBox();
+    Panel head = new Panel();
+    Label title = new Label();
+    Label sub = new Label();
+    FlowLayoutPanel msgs = new FlowLayoutPanel();
+    TextBox input = new TextBox();
+    Button send = new Button();
+    Label meLabel = new Label();
+    System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+    int curId = 0;
+    long lastId = 0;
+    bool loading = false;
+    string curTitle = "";
+    Dictionary<int, List<Dictionary<string, object>>> membersByChat = new Dictionary<int, List<Dictionary<string, object>>>();
+
+    public MainForm()
+    {
+        Text = "TiuTiu";
+        ClientSize = new Size(1000, 680);
+        MinimumSize = new Size(820, 560);
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(14, 16, 19);
+        ForeColor = Color.FromArgb(232, 234, 237);
+        Font = new Font("Microsoft YaHei UI", 9.5f);
+
+        Panel side = new Panel();
+        side.Dock = DockStyle.Left;
+        side.Width = 280;
+        side.BackColor = Color.FromArgb(18, 21, 26);
+        Controls.Add(side);
+
+        meLabel.Dock = DockStyle.Top;
+        meLabel.Height = 62;
+        meLabel.ForeColor = Color.FromArgb(232, 234, 237);
+        meLabel.Font = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+        meLabel.TextAlign = ContentAlignment.MiddleLeft;
+        meLabel.Padding = new Padding(16, 0, 0, 0);
+        meLabel.Text = (Api.S(Api.Me, "nickname")) + "   #" + Api.S(Api.Me, "no");
+        side.Controls.Add(meLabel);
+
+        list.Dock = DockStyle.Fill;
+        list.BorderStyle = BorderStyle.None;
+        list.BackColor = Color.FromArgb(18, 21, 26);
+        list.ForeColor = Color.FromArgb(232, 234, 237);
+        list.ItemHeight = 56;
+        list.DrawMode = DrawMode.OwnerDrawFixed;
+        list.DrawItem += List_DrawItem;
+        list.SelectedIndexChanged += (s, e) => OnPickChat();
+        side.Controls.Add(list);
+        list.BringToFront();
+
+        Panel right = new Panel();
+        right.Dock = DockStyle.Fill;
+        right.BackColor = Color.FromArgb(14, 16, 19);
+        Controls.Add(right);
+
+        head.Dock = DockStyle.Top;
+        head.Height = 56;
+        head.BackColor = Color.FromArgb(18, 21, 26);
+        right.Controls.Add(head);
+
+        title.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
+        title.Location = new Point(18, 10);
+        title.AutoSize = true;
+        head.Controls.Add(title);
+
+        sub.ForeColor = Color.FromArgb(138, 144, 153);
+        sub.Font = new Font("Microsoft YaHei UI", 8.5f);
+        sub.Location = new Point(18, 32);
+        sub.AutoSize = true;
+        head.Controls.Add(sub);
+
+        Panel bar = new Panel();
+        bar.Dock = DockStyle.Bottom;
+        bar.Height = 66;
+        bar.BackColor = Color.FromArgb(18, 21, 26);
+        right.Controls.Add(bar);
+
+        input.Multiline = true;
+        input.Height = 38;
+        input.Location = new Point(16, 14);
+        input.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        input.Width = right.Width - 130;
+        input.BackColor = Color.FromArgb(31, 35, 42);
+        input.ForeColor = Color.White;
+        input.BorderStyle = BorderStyle.FixedSingle;
+        input.Font = new Font("Microsoft YaHei UI", 10f);
+        input.KeyDown += (s, e) =>
+        {
+            if (e.KeyCode == Keys.Enter && !e.Shift) { e.SuppressKeyPress = true; SendText(); }
+        };
+        bar.Controls.Add(input);
+
+        send.Text = "发送";
+        send.Width = 84;
+        send.Height = 38;
+        send.Left = right.Width - 100;
+        send.Top = 14;
+        send.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+        send.FlatStyle = FlatStyle.Flat;
+        send.FlatAppearance.BorderSize = 0;
+        send.BackColor = Color.FromArgb(10, 132, 255);
+        send.ForeColor = Color.White;
+        send.Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
+        send.Click += (s, e) => SendText();
+        bar.Controls.Add(send);
+
+        msgs.Dock = DockStyle.Fill;
+        msgs.FlowDirection = FlowDirection.TopDown;
+        msgs.WrapContents = false;
+        msgs.AutoScroll = true;
+        msgs.BackColor = Color.FromArgb(14, 16, 19);
+        msgs.Padding = new Padding(12, 10, 12, 10);
+        right.Controls.Add(msgs);
+        msgs.BringToFront();
+
+        timer.Interval = 4000;
+        timer.Tick += (s, e) => Poll();
+        timer.Start();
+
+        Shown += (s, e) => LoadChats(true);
+    }
+
+    void List_DrawItem(object sender, DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= list.Items.Count) return;
+        ChatItem c = list.Items[e.Index] as ChatItem;
+        bool sel = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+        using (SolidBrush bg = new SolidBrush(sel ? Color.FromArgb(27, 32, 40) : Color.FromArgb(18, 21, 26)))
+            e.Graphics.FillRectangle(bg, e.Bounds);
+
+        Rectangle r = e.Bounds;
+        using (SolidBrush av = new SolidBrush(Color.FromArgb(38, 43, 51)))
+            e.Graphics.FillEllipse(av, r.Left + 12, r.Top + 12, 32, 32);
+        using (Font f = new Font("Microsoft YaHei UI", 10, FontStyle.Bold))
+        using (SolidBrush b = new SolidBrush(Color.White))
+        {
+            string initial = string.IsNullOrEmpty(c.Title) ? "?" : c.Title.Substring(0, 1);
+            SizeF sz = e.Graphics.MeasureString(initial, f);
+            e.Graphics.DrawString(initial, f, b, r.Left + 28 - sz.Width / 2, r.Top + 26 - sz.Height / 2);
+        }
+
+        using (Font f = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold))
+        using (SolidBrush b = new SolidBrush(Color.FromArgb(232, 234, 237)))
+            e.Graphics.DrawString(c.Title, f, b, r.Left + 54, r.Top + 8);
+
+        using (Font f = new Font("Microsoft YaHei UI", 8.5f))
+        using (SolidBrush b = new SolidBrush(Color.FromArgb(138, 144, 153)))
+            e.Graphics.DrawString(c.Preview, f, b, r.Left + 54, r.Top + 30);
+
+        using (Font f = new Font("Microsoft YaHei UI", 8f))
+        using (SolidBrush b = new SolidBrush(Color.FromArgb(92, 98, 107)))
+            e.Graphics.DrawString(c.Time, f, b, r.Right - 52, r.Top + 10);
+    }
+
+    void LoadChats(bool reset)
+    {
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                List<object> arr = Api.CallList("/api/chats");
+                List<ChatItem> items = new List<ChatItem>();
+                foreach (object o in arr)
+                {
+                    Dictionary<string, object> c = o as Dictionary<string, object>;
+                    if (c == null) continue;
+                    ChatItem it = new ChatItem();
+                    it.Id = Api.I(c, "id");
+                    it.Title = Api.S(c, "title");
+                    it.Type = Api.S(c, "type");
+                    object mem;
+                    if (c.TryGetValue("members", out mem) && mem is List<object>)
+                    {
+                        it.Members = ((List<object>)mem).Count;
+                        List<Dictionary<string, object>> ml = new List<Dictionary<string, object>>();
+                        foreach (object m in (List<object>)mem)
+                        {
+                            Dictionary<string, object> md = m as Dictionary<string, object>;
+                            if (md != null) ml.Add(md);
+                        }
+                        membersByChat[it.Id] = ml;
+                    }
+                    object last;
+                    if (c.TryGetValue("last", out last) && last != null)
+                    {
+                        Dictionary<string, object> lm = last as Dictionary<string, object>;
+                        string t = Api.S(lm, "type");
+                        string content = Api.S(lm, "content");
+                        it.Preview = t == "image" ? "[图片]" : t == "sticker" ? "[表情]"
+                            : t == "file" ? "[文件] " + content : content;
+                        long ts = Api.L(lm, "created_at");
+                        if (ts > 0)
+                            it.Time = DateTimeOffset.FromUnixTimeSeconds(ts).ToLocalTime().ToString("HH:mm");
+                    }
+                    items.Add(it);
+                }
+                Invoke((Action)(() =>
+                {
+                    int keep = list.SelectedIndex;
+                    list.BeginUpdate();
+                    list.Items.Clear();
+                    foreach (ChatItem it in items) list.Items.Add(it);
+                    list.EndUpdate();
+                    if (keep >= 0 && keep < list.Items.Count) list.SelectedIndex = keep;
+                    else if (list.Items.Count > 0 && curId == 0) list.SelectedIndex = 0;
+                }));
+            }
+            catch { }
+        });
+    }
+
+    void OnPickChat()
+    {
+        ChatItem c = list.SelectedItem as ChatItem;
+        if (c == null) return;
+        if (c.Id == curId) return;
+        curId = c.Id;
+        curTitle = c.Title;
+        lastId = 0;
+        title.Text = c.Title;
+        sub.Text = c.Type == "group" ? c.Members + " 人" : "";
+        msgs.Controls.Clear();
+        LoadMessages();
+    }
+
+    void LoadMessages()
+    {
+        if (curId == 0) return;
+        int cid = curId;
+        long after = lastId;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                List<object> arr = Api.CallList("/api/chats/" + cid + "/messages?after_id=" + after + "&limit=100");
+                if (arr.Count == 0) return;
+                Invoke((Action)(() =>
+                {
+                    if (cid != curId) return;
+                    msgs.SuspendLayout();
+                    foreach (object o in arr)
+                    {
+                        Dictionary<string, object> m = o as Dictionary<string, object>;
+                        if (m == null) continue;
+                        long id = Api.L(m, "id");
+                        if (id <= lastId) continue;
+                        lastId = id;
+                        AddMessage(m);
+                    }
+                    msgs.ResumeLayout();
+                    if (msgs.Controls.Count > 0) msgs.ScrollControlIntoView(msgs.Controls[msgs.Controls.Count - 1]);
+                }));
+            }
+            catch { }
+        });
+    }
+
+    void AddMessage(Dictionary<string, object> m)
+    {
+        string type = Api.S(m, "type");
+        if (type == "system" || type == "recalled")
+        {
+            Label sys = new Label();
+            sys.Text = Api.S(m, "content");
+            sys.ForeColor = Color.FromArgb(154, 160, 168);
+            sys.Font = new Font("Microsoft YaHei UI", 8.5f);
+            sys.AutoSize = true;
+            sys.Margin = new Padding(0, 8, 0, 8);
+            msgs.Controls.Add(sys);
+            return;
+        }
+
+        bool mine = Api.I(m, "sender_id") == Api.I(Api.Me, "id");
+        string who = Api.S(m, "sender_nick");
+        if (string.IsNullOrEmpty(who))
+        {
+            List<Dictionary<string, object>> ml;
+            if (membersByChat.TryGetValue(curId, out ml))
+                foreach (Dictionary<string, object> u in ml)
+                    if (Api.I(u, "id") == Api.I(m, "sender_id")) { who = Api.S(u, "nickname"); break; }
+        }
+
+        Panel row = new Panel();
+        row.AutoSize = true;
+        row.MaximumSize = new Size(msgs.Width - 40, 0);
+        row.Margin = new Padding(0, 4, 0, 4);
+
+        Label lbl = new Label();
+        lbl.AutoSize = true;
+        lbl.MaximumSize = new Size(520, 0);
+        string t = Api.S(m, "type");
+        lbl.Text = t == "image" ? "[图片]" : t == "sticker" ? "[表情]"
+            : t == "file" ? "[文件] " + Api.S(m, "content") : Api.S(m, "content");
+        lbl.Font = new Font("Microsoft YaHei UI", 10f);
+        lbl.ForeColor = mine ? Color.White : Color.FromArgb(232, 234, 237);
+        lbl.BackColor = mine ? Color.FromArgb(10, 132, 255) : Color.FromArgb(35, 40, 48);
+        lbl.Padding = new Padding(11, 8, 11, 8);
+
+        string prefix = "";
+        if (!mine && curTitle.Length > 0 && sub.Text.EndsWith("人"))
+            prefix = (string.IsNullOrEmpty(who) ? "成员" : who) + "\r\n";
+        if (prefix.Length > 0) lbl.Text = prefix + lbl.Text;
+
+        row.Controls.Add(lbl);
+        row.Size = lbl.Size;
+        msgs.Controls.Add(row);
+    }
+
+    void SendText()
+    {
+        string text = input.Text.Trim();
+        if (text.Length == 0 || curId == 0) return;
+        input.Text = "";
+        int cid = curId;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                var body = new Dictionary<string, object> { { "type", "text" }, { "content", text } };
+                Api.Call("/api/chats/" + cid + "/messages", "POST", body);
+                Invoke((Action)(() => { LoadMessages(); LoadChats(false); }));
+            }
+            catch (Exception ex)
+            {
+                Invoke((Action)(() => MessageBox.Show("发送失败：" + ex.Message)));
+            }
+        });
+    }
+
+    void Poll()
+    {
+        if (loading) return;
+        loading = true;
+        try
+        {
+            LoadChats(false);
+            if (curId != 0) LoadMessages();
+        }
+        finally { loading = false; }
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (Application.OpenForms.Count == 0) Application.Exit();
+        base.OnFormClosed(e);
+    }
+}

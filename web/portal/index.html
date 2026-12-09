@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Natity · 轻一点，聊得近一点</title>
+<meta name="description" content="Natity 官方门户：TiuTiu 即时通讯，安卓与电脑双端，自建服务器，无广告无统计。">
+<style>
+  :root{
+    --blue:#0a84ff; --blue2:#3fa9ff; --ink:#0b1220; --ink2:#111a2b;
+    --text:#eaf0f8; --sub:#93a2b8; --line:rgba(255,255,255,.09);
+    --card:rgba(255,255,255,.045);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--ink); color:var(--text);
+    font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ---------- 顶部导航 ---------- */
+  header{
+    position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+    background:rgba(11,18,32,.82);border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;gap:34px;height:66px}
+  .logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:.3px}
+  .logo .mark{
+    width:32px;height:32px;border-radius:9px;background:#fff;color:#0b1220;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;
+  }
+  .nav .menu{display:flex;gap:26px;font-size:14.5px;color:var(--sub)}
+  .nav .menu a:hover{color:#fff}
+  .nav .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border-radius:10px;
+    padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;border:0;
+  }
+  .btn.primary{background:linear-gradient(135deg,#0a84ff,#3fa9ff);color:#fff}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn:hover{filter:brightness(1.08)}
+
+  /* ---------- 主视觉 ---------- */
+  .hero{
+    position:relative;padding:96px 0 84px;overflow:hidden;
+    background:
+      radial-gradient(900px 460px at 12% -10%, rgba(10,132,255,.32), transparent 60%),
+      radial-gradient(760px 420px at 92% 10%, rgba(63,169,255,.22), transparent 62%),
+      linear-gradient(180deg,#0b1220,#0d1526 60%,#0b1220);
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:56px 56px;opacity:.28;
+    mask-image:radial-gradient(circle at 50% 22%,#000 0%,transparent 74%);
+  }
+  .hero .wrap{position:relative;z-index:2;text-align:center}
+  .tagline{
+    display:inline-block;font-size:12.5px;color:#9ecbff;letter-spacing:2px;
+    border:1px solid rgba(63,169,255,.35);border-radius:999px;padding:5px 14px;margin-bottom:22px;
+  }
+  .hero h1{font-size:clamp(32px,5vw,58px);line-height:1.18;font-weight:800;letter-spacing:-.5px}
+  .hero h1 em{font-style:normal;background:linear-gradient(120deg,#3fa9ff,#8fd0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:20px auto 0;max-width:640px;color:var(--sub);font-size:16px}
+  .hero .cta{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .hero .meta{margin-top:22px;color:#6f8099;font-size:12.5px}
+
+  /* ---------- 产品 ---------- */
+  section{padding:76px 0}
+  .sec-head{text-align:center;margin-bottom:44px}
+  .sec-head h2{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.3px}
+  .sec-head p{margin-top:10px;color:var(--sub);font-size:14.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:26px 24px;transition:.22s;position:relative;overflow:hidden;
+  }
+  .card:hover{transform:translateY(-4px);border-color:rgba(63,169,255,.4);background:rgba(63,169,255,.07)}
+  .card .ic{
+    width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:800;margin-bottom:16px;
+    background:linear-gradient(135deg,rgba(10,132,255,.35),rgba(63,169,255,.12));
+    border:1px solid rgba(63,169,255,.3);
+  }
+  .card h3{font-size:17px;font-weight:700;margin-bottom:8px}
+  .card p{color:var(--sub);font-size:13.5px;line-height:1.7}
+  .card .go{margin-top:16px;font-size:13px;color:#7fc4ff}
+  .card .badge{
+    position:absolute;top:16px;right:16px;font-size:11px;color:#9ecbff;
+    border:1px solid rgba(63,169,255,.35);border-radius:999px;padding:2px 9px;
+  }
+
+  /* ---------- 特性条 ---------- */
+  .strip{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  }
+  .strip div{background:#0d1526;padding:24px;text-align:center}
+  .strip b{display:block;font-size:24px;font-weight:800;color:#8fd0ff}
+  .strip span{font-size:13px;color:var(--sub)}
+
+  /* ---------- 更新 ---------- */
+  .news{background:linear-gradient(180deg,#0b1220,#0d1526)}
+  .news .item{
+    display:flex;gap:18px;padding:18px 0;border-bottom:1px solid var(--line);
+  }
+  .news .item:last-child{border-bottom:0}
+  .news .date{color:#5f7089;font-size:13px;flex:0 0 86px}
+  .news .txt b{display:block;font-size:15px;margin-bottom:3px}
+  .news .txt span{color:var(--sub);font-size:13.5px}
+
+  /* ---------- 页脚 ---------- */
+  footer{border-top:1px solid var(--line);padding:44px 0 30px;color:var(--sub);font-size:13px}
+  footer .cols{display:flex;gap:64px;flex-wrap:wrap;margin-bottom:26px}
+  footer .cols div{display:flex;flex-direction:column;gap:8px}
+  footer .cols b{color:#c8d4e6;font-size:13.5px;margin-bottom:2px}
+  footer .cols a:hover{color:#fff}
+  footer .bottom{border-top:1px solid var(--line);padding-top:18px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;color:#5f7089}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="/">
+      <span class="mark">N</span> Natity
+    </a>
+    <nav class="menu">
+      <a href="/">首页</a>
+      <a href="https://tt.natity.org/" target="_blank">TiuTiu</a>
+      <a href="https://tt.natity.org/download/TiuTiu.exe">电脑版</a>
+      <a href="#news">更新</a>
+      <a href="about.html">关于</a>
+    </nav>
+    <div class="right">
+      <a class="btn ghost" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn primary" href="https://tt.natity.org/download/TiuTiu.apk">下载安卓版</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="tagline">NATITY · 自建通讯</div>
+    <h1>轻一点，<em>聊得近一点</em></h1>
+    <p>TiuTiu 是 Natity 出品的轻量级即时通讯工具。安卓、电脑双端，820 KB 装完就能用，数据放在自己的服务器上。</p>
+    <div class="cta">
+      <a class="btn primary" href="https://tt.natity.org/download/TiuTiu.apk">下载安卓版 · 820 KB</a>
+      <a class="btn ghost" href="https://tt.natity.org/download/TiuTiu.exe">下载电脑版</a>
+    </div>
+    <div class="meta">Android 7.0 及以上 · 无广告 · 无统计 SDK · 支持邮箱验证码注册</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>产品</h2>
+      <p>一个账号，手机和电脑都能用</p>
+    </div>
+    <div class="grid">
+      <a class="card" href="https://tt.natity.org/download/TiuTiu.apk">
+        <div class="ic">T</div>
+        <h3>TiuTiu 安卓版</h3>
+        <p>深色主题、群聊公告、表情包、文件传输，820 KB。注册后自动进官方群。</p>
+        <div class="go">下载 APK →</div>
+      </a>
+      <a class="card" href="https://tt.natity.org/download/TiuTiu.exe">
+        <span class="badge">新</span>
+        <div class="ic">▭</div>
+        <h3>TiuTiu 电脑版</h3>
+        <p>独立桌面程序，30 KB，双击即用，无需浏览器，和手机端消息互通。</p>
+        <div class="go">下载 Windows 版 →</div>
+      </a>
+      <a class="card" href="https://tt.natity.org/download/TiuTiuAdmin.apk">
+        <div class="ic">⚙</div>
+        <h3>管理端</h3>
+        <p>建号、删除、限时封禁、限时禁言、发布通知，管理员专用。</p>
+        <div class="go">下载管理端 →</div>
+      </a>
+      <a class="card" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">
+        <div class="ic">⌘</div>
+        <h3>开源仓库</h3>
+        <p>客户端与服务端完整源码，MIT 许可，可自建一套自己的通讯服务。</p>
+        <div class="go">GitHub →</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="strip">
+      <div><b>820 KB</b><span>安装包体积</span></div>
+      <div><b>4 秒</b><span>消息同步间隔</span></div>
+      <div><b>0</b><span>广告与统计 SDK</span></div>
+      <div><b>100%</b><span>数据在自有服务器</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="news" id="news">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>更新</h2>
+      <p>最近的功能与修复</p>
+    </div>
+    <div class="news-list">
+      <div class="item"><div class="date">12-09</div><div class="txt"><b>TiuTiu 5.9.1</b><span>图片改用 WebP，安装包从 14.3 MB 降到 820 KB；点聊天头像可看资料卡；管理端解封修复并支持 1 分钟起封。</span></div></div>
+      <div class="item"><div class="date">12-09</div><div class="txt"><b>TiuTiu 5.8.0</b><span>账号体系精简为头像 / 名字 / TiuTiu号 / 密码，登录只认 TiuTiu号，支持邮箱验证码注册与找回密码。</span></div></div>
+      <div class="item"><div class="date">12-09</div><div class="txt"><b>电脑版上线</b><span>网页版与 Windows 启动器，登录后与手机消息互通。</span></div></div>
+      <div class="item"><div class="date">12-09</div><div class="txt"><b>消息通知</b><span>新消息进系统通知栏，同会话合并，点击直达聊天，进 App 自动申请通知权限。</span></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <b>产品</b>
+        <a href="https://tt.natity.org/download/TiuTiu.apk">TiuTiu 安卓版</a>
+        <a href="https://tt.natity.org/download/TiuTiu.exe">TiuTiu 电脑版</a>
+        <a href="https://tt.natity.org/download/TiuTiuAdmin.apk">管理端</a>
+      </div>
+      <div>
+        <b>开发</b>
+        <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">源码仓库</a>
+        <a href="https://github.com/Natity/TiuTiu/releases" target="_blank" rel="noopener">版本发布</a>
+        <a href="https://tt.natity.org/" target="_blank">下载站</a>
+      </div>
+      <div>
+        <b>关于</b>
+        <a href="about.html">关于 Natity</a>
+        <a href="status.html">服务状态</a>
+        <a href="https://tt.natity.org/">帮助</a>
+      </div>
+      <div>
+        <b>联系</b>
+        <a href="mailto:3944192464@qq.com">3944192464@qq.com</a>
+        <a href="https://tt.natity.org/download/TiuTiu.apk">手机端</a>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© 2026 Natity. All Rights Reserved.</span>
+      <span>TiuTiu · 自建即时通讯</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
