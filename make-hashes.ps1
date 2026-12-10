@@ -7,8 +7,7 @@ $dist = "E:\ChatApp\dist"
 
 $files = @(
     @{ file = "TiuTiu.apk";       meta = "apk.json";   kind = "apk"   },
-    @{ file = "TiuTiu.exe";       meta = "exe.json";   kind = "exe"   },
-    @{ file = "TiuTiuAdmin.apk";  meta = "admin.json"; kind = "admin" }
+    @{ file = "TiuTiu.exe";       meta = "exe.json";   kind = "exe"   }
 )
 
 $result = [ordered]@{ generated = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss") }
