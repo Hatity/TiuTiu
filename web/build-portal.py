@@ -210,7 +210,7 @@ def page(slug, title, desc, active, body_html, extra_head=""):
 
 <footer>
   <div class="wrap frow">
-    <span>© 2026 Natity. All Rights Reserved.</span>
+    <span>© 2026 Natity · 河南 · 3944192464@qq.com</span>
     <span>
       <a href="/products">产品</a> ·
       <a href="https://tt.natity.org/" target="_blank" rel="noopener">TiuTiu</a> ·
@@ -448,6 +448,7 @@ about_body = """
             <div><span>公开产品</span><b>1 款</b></div>
             <div><span>源码许可</span><b>MIT</b></div>
             <div><span>服务器</span><b>自建</b></div>
+            <div><span>所在地</span><b>河南</b></div>
             <div><span>广告 SDK</span><b>0 个</b></div>
           </div>
         </section>
@@ -501,6 +502,9 @@ contact_body = """
       </div>
 
       <p class="lead" style="margin-top:18px">
+        <b>公司信息</b>　Natity · 河南 · 3944192464@qq.com
+      </p>
+      <p class="lead" style="margin-top:8px">
         问题反馈建议走 QQ 群或 GitHub Issues，两个地方都会看。安全或隐私相关问题请用邮件。
       </p>
     </section>
