@@ -1,0 +1,24 @@
+{
+    "generated":  "2026-12-10T12:46:14",
+    "apk":  {
+                "name":  "TiuTiu.apk",
+                "version":  "5.9.1",
+                "size":  839731,
+                "size_h":  "820 KB",
+                "sha256":  "cda0c468bb6bb9289a17dfda239107ce8675251eb032d41f2efc0c0e06d62180"
+            },
+    "exe":  {
+                "name":  "TiuTiu.exe",
+                "version":  "2.7.0",
+                "size":  69120,
+                "size_h":  "68 KB",
+                "sha256":  "6fb7583f936353b2a2a99521382252f0008203d78799f99ac478d9becf8a308b"
+            },
+    "admin":  {
+                  "name":  "TiuTiuAdmin.apk",
+                  "version":  "4.5.0",
+                  "size":  839731,
+                  "size_h":  "820 KB",
+                  "sha256":  "91e85611f490783ded26244d26331d84103f5663cdcdc923e9a6ec6de5d45368"
+              }
+}

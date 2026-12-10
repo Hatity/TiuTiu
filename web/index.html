@@ -4,18 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TiuTiu — 官方下载</title>
-<meta name="description" content="TiuTiu 官方下载站。即时通讯，支持单聊、群聊、好友、图片、表情包与文件传输，Android 7.0 及以上。">
+<meta name="description" content="TiuTiu 官方下载站。即时通讯，支持单聊、群聊、好友、图片、表情包与文件传输。Android 820 KB，Windows 68 KB，源码 MIT 公开。">
 <link rel="canonical" href="https://tt.natity.org/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TiuTiu">
 <meta property="og:title" content="TiuTiu — 官方下载">
-<meta property="og:description" content="即时通讯客户端，Android 7.0 及以上。">
+<meta property="og:description" content="即时通讯客户端，Android 7.0 及以上，Windows 7 及以上。">
 <meta property="og:url" content="https://tt.natity.org/">
-<meta name="theme-color" content="#5b7cfa">
+<meta name="theme-color" content="#0b1220">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/dl.css?v=5">
+<link rel="stylesheet" href="assets/dl.css?v=6">
+<style>
+  .trust{
+    display:flex;gap:10px 22px;justify-content:center;flex-wrap:wrap;
+    margin:22px auto 0;max-width:760px;font-size:13px;color:#cfd8e6;
+  }
+  .trust span{display:inline-flex;align-items:center;gap:6px;opacity:.92}
+  .trust b{color:#8fd0ff;font-weight:600}
+  .hero-cta{
+    display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;
+  }
+  .btn-ghost{
+    display:inline-flex;align-items:center;gap:8px;border-radius:10px;
+    padding:11px 20px;font-size:14px;font-weight:600;text-decoration:none;
+    color:#eaf0f8;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .sec-in .lead{max-width:720px;margin:0 auto 26px;text-align:center;color:#8a9099;font-size:14px;line-height:1.8}
+  .kv{width:100%;border-collapse:collapse;font-size:13.5px;max-width:820px;margin:0 auto}
+  .kv td{padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
+  .kv td:first-child{width:190px;color:#cfd8e6;font-weight:600;white-space:nowrap}
+  .kv td:last-child{color:#9aa4b2}
+  .kv .ok{color:#5ad19b}
+  .kv .no{color:#f0a35e}
+  .note{
+    max-width:820px;margin:18px auto 0;padding:14px 18px;border-radius:12px;
+    background:rgba(240,163,94,.08);border:1px solid rgba(240,163,94,.28);
+    color:#e8c9a4;font-size:13px;line-height:1.8;
+  }
+  .hash-row{
+    display:flex;gap:10px;align-items:center;justify-content:space-between;
+    padding:10px 0;border-bottom:1px dashed rgba(255,255,255,.08);flex-wrap:wrap;
+  }
+  .hash-row:last-child{border-bottom:0}
+  .hash-row code{
+    font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#9fb4cc;
+    word-break:break-all;flex:1;min-width:220px;
+  }
+  .hash-row .fname{font-weight:600;color:#dbe6f3;font-size:13px;width:130px}
+  .hash-row .fsize{color:#6e7a8a;font-size:12px;width:80px;text-align:right}
+  .plat-note{
+    text-align:center;color:#f0a35e;font-size:13px;margin-top:12px;min-height:20px;
+  }
+</style>
 </head>
 <body>
 
@@ -26,10 +69,9 @@
       <span class="brand-name">TiuTiu</span>
     </a>
     <nav class="topnav-links">
-      <a href="#download">首页</a>
-      <a href="#download">产品下载</a>
-      <a href="#features">功能</a>
-      <a href="#screens">界面</a>
+      <a href="#download">下载</a>
+      <a href="#size">体积</a>
+      <a href="#privacy">隐私</a>
       <a href="#release">更新日志</a>
       <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a>
       <a href="#faq">帮助</a>
@@ -39,7 +81,7 @@
 
 <main>
 
-<!-- 首屏：整屏渐变 -->
+<!-- 首屏 -->
 <section class="hero" id="download">
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-inner">
@@ -57,171 +99,212 @@
       <span id="dlText">Android 版下载</span>
     </a>
 
-    <p class="hero-ver">v<span class="js-ver">1.0.0</span> <span class="js-built">2026-12-08</span></p>
-    <p class="hero-more">
-      安装包 <span id="dlSize">820 KB</span> · <span id="dlReq">Android 7.0 及以上</span>
-    </p>
+    <p class="hero-ver">v<span class="js-ver" id="dlVer">5.9.1</span> · 安装包 <span id="dlSize">820 KB</span> · <span id="dlReq">Android 7.0 及以上</span></p>
 
     <ul class="platforms">
-      <li class="plat" data-key="android"><a href="download/TiuTiu.apk"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.7-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.44.32-4.88.92L5.26 5.9a.4.4 0 1 0-.7.4l1.84 3.18C3.4 11.05 1.5 13.98 1.5 17.3h21c0-3.32-1.9-6.25-4.9-7.82zM7 14.4a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span>Android</span></li>
+      <li class="plat" data-key="android"><a href="download/TiuTiu.apk"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.4.4 0 0 0-.7-.4l-1.86 3.22A11.4 11.4 0 0 0 12 8.2c-1.77 0-3.44.32-4.88.92L5.26 5.9a.4.4 0 1 0-.7.4l1.84 3.18C3.4 11.05 1.5 13.98 1.5 17.3h21c0-3.32-1.9-6.25-4.9-7.82zM7 14.4a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span>Android</span></a></li>
       <li class="plat soon" data-key="ios"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>iOS</span></li>
       <li class="plat" data-key="windows"><a href="download/TiuTiu.exe"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 5.6l7.7-1.06v7.3H3V5.6zm0 12.8l7.7 1.06v-7.2H3v6.14zm8.6 1.2L21 21V12.6h-9.4v7.02zm0-15.2v7.04H21V3l-9.4 1.4z"/></svg><span>Windows</span></a></li>
       <li class="plat soon" data-key="mac"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.36 12.9c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.7 0-1.75-.78-2.87-.76-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.83-1.22 1.17-2.4 1.19-2.46-.03-.01-2.28-.88-2.3-3.5zM14.2 6.6c.6-.73 1-1.74.9-2.75-.87.04-1.92.58-2.54 1.3-.56.64-1.04 1.67-.91 2.66.97.08 1.95-.49 2.55-1.21z"/></svg><span>macOS</span></li>
       <li class="plat soon" data-key="linux"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2c-1.9 0-3 1.6-3 3.6 0 1.2-.3 2-.9 2.9C7 10 6 11.6 6 13.4c0 .8.2 1.5.6 2.2-.6.5-1 1.2-1 2 0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6 0-.8-.4-1.5-1-2 .4-.7.6-1.4.6-2.2 0-1.8-1-3.4-2.1-4.9-.6-.9-.9-1.7-.9-2.9C15 3.6 13.9 2 12 2zm-1.6 4.2c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7zm3.2 0c.3 0 .5.3.5.7s-.2.7-.5.7-.5-.3-.5-.7.2-.7.5-.7z"/></svg><span>Linux</span></li>
     </ul>
 
+    <p class="plat-note" id="platNote"></p>
+
+    <div class="trust">
+      <span><b>账号</b> 头像 / 名字 / TiuTiu号 / 密码</span>
+      <span><b>安装</b> 不需要 Google 服务</span>
+      <span><b>权限</b> 不读通讯录、短信、定位</span>
+      <span><b>源码</b> MIT，服务端也公开</span>
+    </div>
+
+    <div class="hero-cta">
+      <a class="btn-ghost" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">
+        GitHub 源码与发版记录
+      </a>
+    </div>
+
     <footer class="hero-foot">
       <div class="hero-foot-links">
         <a href="#faq">常见问题</a><i>|</i>
-        <a href="https://github.com/OrgMialow" rel="noopener" target="_blank">反馈问题</a>
+        <a href="https://github.com/Natity/TiuTiu/issues" rel="noopener" target="_blank">反馈问题</a>
       </div>
       <p class="copyright">Copyright © 2026 Natity. All Rights Reserved.</p>
     </footer>
   </div>
 </section>
 
-<!-- 功能 -->
-<section class="sec" id="features">
+<!-- 体积 -->
+<section class="sec" id="size">
   <div class="sec-in">
-    <h2>功能</h2>
-    <p class="sec-sub">日常沟通需要的都在，不需要的一个都没加</p>
-    <div class="cards">
-      <div class="card"><h3>单聊与群聊</h3><p>一对一私聊自动复用会话；群聊可随时添加成员，新成员能看到历史消息。</p></div>
-      <div class="card"><h3>文本与 Emoji</h3><p>多行文本输入，内置 36 个常用 emoji，点击即插入。</p></div>
-      <div class="card"><h3>图片</h3><p>相册选图直接发送，聊天内可全屏查看。</p></div>
-      <div class="card"><h3>表情包</h3><p>12 张内置表情，点击发送，首次使用自动上传缓存。</p></div>
-      <div class="card"><h3>文件</h3><p>任意类型，单文件上限 32 MB，接收方可保存到下载目录。</p></div>
-      <div class="card"><h3>好友</h3><p>搜索添加、申请、同意、双向删除，操作即时生效。</p></div>
-    </div>
+    <h2>为什么只有 820 KB</h2>
+    <p class="sec-lead lead">
+      没有广告 SDK、没有统计 SDK、没有热更新框架，图片统一用 WebP 压缩。
+      同样的聊天功能，装完就是一整块，不额外下载任何资源包。
+    </p>
+    <table class="kv">
+      <tr>
+        <td>安卓版 820 KB</td>
+        <td>Java 编写，不依赖 AndroidX / Gradle 运行时；3 张引导图 + 12 张表情全部内置并转成 WebP；安装后无二次下载。</td>
+      </tr>
+      <tr>
+        <td>Windows 版 68 KB</td>
+        <td>C# 编写的 WinForms 程序，静态链接打包成单个 exe，只依赖系统自带的 .NET Framework 4；没有任何第三方 DLL，没有安装器。</td>
+      </tr>
+      <tr>
+        <td>对比</td>
+        <td>常见 IM 客户端安装包 80–300 MB，其中大部分是表情商城、小程序容器、广告与统计组件。TiuTiu 不包含这些。</td>
+      </tr>
+    </table>
   </div>
 </section>
 
-<!-- 界面 -->
-<section class="sec sec-gray" id="screens">
+<!-- 隐私与权限 -->
+<section class="sec sec-gray" id="privacy">
   <div class="sec-in">
-    <h2>界面预览</h2>
-    <p class="sec-sub">会话列表、聊天窗口、表情面板</p>
-    <div class="shots">
-      <figure><img src="assets/01-chats-phone.png" alt="会话列表" loading="lazy"><figcaption>会话列表</figcaption></figure>
-      <figure><img src="assets/02-chat-phone.png" alt="聊天窗口" loading="lazy"><figcaption>聊天窗口</figcaption></figure>
-      <figure><img src="assets/03-emoji-phone.png" alt="表情面板" loading="lazy"><figcaption>表情面板</figcaption></figure>
+    <h2>隐私与权限</h2>
+    <p class="sec-lead lead">装之前你应该知道它会碰什么、不会碰什么。</p>
+
+    <table class="kv">
+      <tr><td>网络</td><td>仅用于连接官方服务器 <code>tt.natity.org</code>，不接入任何第三方域名。</td></tr>
+      <tr><td>通知</td><td>用于把新消息放进通知栏，可在系统设置里随时关闭。</td></tr>
+      <tr><td>存储（可选）</td><td>仅在你主动保存图片或文件时使用；聊天数据本身存在应用私有目录。</td></tr>
+      <tr><td>安装应用（可选）</td><td>用于 App 内一键更新，不开启也能从官网手动下载安装。</td></tr>
+      <tr><td class="no">不申请</td><td>通讯录、短信、通话记录、定位、相机常驻、后台自启、读取已安装应用列表。</td></tr>
+      <tr><td class="no">不包含</td><td>广告 SDK、埋点统计、崩溃上报、推送通道（不含 Google / 厂商推送）。</td></tr>
+    </table>
+
+    <div class="note">
+      <b>关于端到端加密：目前没有实现。</b><br>
+      消息在客户端与服务器之间使用 HTTPS 传输，但服务器上的数据库以明文保存消息内容，
+      管理员在技术上可以看到。所以：<b>不要用它传密码、证件、银行卡等敏感信息。</b><br>
+      端到端加密在计划中，实现前不会在宣传里声称「加密聊天」。
     </div>
   </div>
 </section>
 
-
-<!-- 账号说明 -->
-<section class="sec sec-gray" id="naming">
-  <div class="wrap">
-    <h2 class="sec-title">账号说明</h2>
-    <p class="sec-sub">账号只有四样东西</p>
+<!-- 账号 -->
+<section class="sec" id="naming">
+  <div class="sec-in">
+    <h2>账号说明</h2>
+    <p class="sec-lead lead">账号只有四样东西，没有手机号绑定，没有实名信息。</p>
     <div class="cards">
-      <div class="card">
-        <h3>名字</h3>
-        <p>你用来登录的名字，2-15 个字，可以用中文，全网唯一。</p>
-      </div>
-      <div class="card">
-        <h3>TiuTiu号</h3>
-        <p>系统分配的数字编号，普通用户从 00000000 起，等同别人找你的号码。</p>
-      </div>
-      <div class="card">
-        <h3>密码</h3>
-        <p>登录密码，忘记只能联系管理员重置。</p>
-      </div>
-      <div class="card">
-        <h3>头像</h3>
-        <p>可以不上传，上传后所有人可见，随时可换。</p>
-      </div>
+      <div class="card"><h3>头像</h3><p>可以不上传，上传后所有人可见，随时可换。</p></div>
+      <div class="card"><h3>名字</h3><p>2–32 个字，可以重复，只用于显示，不能用来登录。</p></div>
+      <div class="card"><h3>TiuTiu号</h3><p>系统分配的数字编号，登录只认它。普通用户从 00000000 起，官方账号是 #0 到 #3。</p></div>
+      <div class="card"><h3>密码</h3><p>注册时自设。忘记密码可用注册邮箱收验证码重设。</p></div>
     </div>
+    <p class="sec-lead lead" style="margin-top:24px">
+      注册需要邮箱验证码，一个邮箱一个账号。注册成功后会在弹窗和「我」页里显示你的 TiuTiu号。
+    </p>
   </div>
 </section>
 
-<!-- 开源与更新 -->
-<section class="sec" id="release">
-  <div class="wrap">
-    <h2 class="sec-title">开源与更新</h2>
-    <p class="sec-sub">源码公开在 GitHub，版本更新记录在此</p>
-    <p style="text-align:center;margin:-10px 0 26px">
-      <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener"
-         style="color:#0a84ff;font-size:14px;text-decoration:none">
-        github.com/Natity/TiuTiu
-      </a>
+<!-- 开源与校验 -->
+<section class="sec sec-gray" id="release">
+  <div class="sec-in">
+    <h2>开源与校验</h2>
+    <p class="sec-lead lead">
+      客户端和服务端源码都在 GitHub，MIT 许可。每个安装包的 SHA-256 由构建脚本统一生成，
+      页面只读取同一份 <code>hashes.json</code>，不会出现两个不一致的哈希。
     </p>
 
     <div class="cards" style="margin-bottom:26px">
       <div class="card">
-        <h3>GitHub 仓库</h3>
-        <p>客户端与服务端完整源码，MIT 许可。</p>
+        <h3>源码仓库</h3>
+        <p>Android 客户端、Windows 客户端、Python 服务端、官网，全部公开。</p>
         <p style="margin-top:12px">
-          <a class="btn-sm" href="https://github.com/Natity/TiuTiu"
-             target="_blank" rel="noopener">打开 GitHub 仓库</a>
+          <a class="btn-sm" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">github.com/Natity/TiuTiu</a>
         </p>
       </div>
       <div class="card">
-        <h3>电脑版</h3>
-        <p>单个 exe，双击就能用，和手机端消息互通。</p>
+        <h3>发版记录</h3>
+        <p>每个版本都有 tag 和 Release，安装包同时挂在 Release 里，可对照源码提交。</p>
         <p style="margin-top:12px">
-          <a class="btn-sm" href="download/TiuTiu.exe" download>下载 Windows 版 (.exe)</a>
-          <span style="display:block;margin-top:8px;color:#6e757f;font-size:11px;word-break:break-all">
-            SHA256 c74c096e5862e38b891ca17dae661a240477d6d52312af2002dfe927baa414c0</span>
+          <a class="btn-sm" href="https://github.com/Natity/TiuTiu/releases" target="_blank" rel="noopener">查看 Releases</a>
         </p>
       </div>
     </div>
 
-    <div class="cards" style="margin-bottom:26px">
-      <div class="card">
-        <h3>安卓版</h3>
-        <p>安装包 820 KB，Android 7.0 及以上，不需要 Google 服务。图片已用 WebP 压缩，下载很快。</p>
-        <p style="margin-top:12px">
-          <a class="btn-sm" href="download/TiuTiu.apk" download>下载 APK</a>
-        </p>
+    <div class="card" style="max-width:860px;margin:0 auto">
+      <h3>下载校验（自动生成）</h3>
+      <div id="hashList">
+        <p style="color:#6e7a8a;font-size:13px">读取 hashes.json 中…</p>
       </div>
+      <p style="margin-top:14px;color:#6e7a8a;font-size:12px">
+        校验方法：Windows 上执行 <code>certutil -hashfile 文件名 SHA256</code>；
+        Linux / macOS 执行 <code>sha256sum 文件名</code>。结果应与上面一致。
+      </p>
     </div>
 
-    <table class="table release-table" style="max-width:760px;margin:0 auto">
-      <thead><tr><th>版本</th><th>日期</th><th>说明</th></tr></thead>
+    <table class="table release-table" style="max-width:860px;margin:26px auto 0">
+      <thead><tr><th style="width:140px">版本</th><th style="width:120px">日期</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td>4.4.1</td><td>2026-12-09</td>
-            <td>账号只保留头像/名字/TiuTiu号/密码；新消息进系统通知栏；管理端可删除、限时封禁与禁言</td></tr>
-        <tr><td>4.3.0</td><td>2026-12-09</td>
-            <td>术语统一：昵称 / TiuTiu号 / 密码；管理端同步更新</td></tr>
-        <tr><td>4.2.0</td><td>2026-12-09</td>
-            <td>群公告可折叠、群信息与成员列表、群主转让、退群</td></tr>
-        <tr><td>4.1.0</td><td>2026-12-09</td>
-            <td>官方群自动加入、进群欢迎、管理端群成员管理</td></tr>
-        <tr><td>4.0.0</td><td>2026-12-09</td>
-            <td>深色主题、矢量图标、官方标签、服务器地址锁定</td></tr>
-        <tr><td>3.1.0</td><td>2026-12-08</td>
-            <td>设置页、提示音、帮助中心、清除缓存</td></tr>
-        <tr><td>3.0.0</td><td>2026-12-08</td>
-            <td>首次引导页、内置表情包与音效</td></tr>
+        <tr><td>5.9.1</td><td>2026-12-09</td>
+            <td>图片改 WebP，安装包 14.3 MB → 820 KB；点聊天头像看资料卡；管理端解封修复，封禁最短 1 分钟</td></tr>
+        <tr><td>5.8.0</td><td>2026-12-09</td>
+            <td>账号精简为头像 / 名字 / TiuTiu号 / 密码，登录只认号；邮箱验证码注册与找回密码；通知栏与 App 内一键更新</td></tr>
+        <tr><td>Windows 2.7.0</td><td>2026-12-10</td>
+            <td>电脑版首个可用版本：TLS 1.2 修复、会话列表与消息气泡、邮箱验证码注册、启动自检更新</td></tr>
+        <tr><td>4.0 – 4.4 系列</td><td>2026-12-08 ~ 09</td>
+            <td>合并发布：深色主题与矢量图标、群公告 / 群成员 / 群主转让、官方群自动加入、管理端删除与限时封禁</td></tr>
+        <tr><td>3.0 – 3.1</td><td>2026-12-08</td>
+            <td>首次引导页、内置表情包与提示音、设置页与帮助中心</td></tr>
       </tbody>
     </table>
   </div>
 </section>
 
-<!-- 帮助 -->
+<!-- 常见问题 -->
 <section class="sec" id="faq">
   <div class="sec-in narrow">
     <h2>常见问题</h2>
+
     <details open>
+      <summary>Windows 提示「很少人下载」/「已保护你的电脑」，能装吗？</summary>
+      <p>能，但请先看清提示的样子：</p>
+      <table class="kv" style="margin-top:10px">
+        <tr><td class="ok">蓝色「未知发布者」</td>
+            <td>这是我们——没有购买代码签名证书，任何新发布、下载量少的 exe 都会这样提示。
+                点提示里的「更多信息」→「仍要运行」即可。</td></tr>
+        <tr><td class="no">红色「已阻止」+ 具体病毒名</td>
+            <td>这才需要警惕。如果你看到的是这种，请<b>不要</b>放行，把截图发给开发者。</td></tr>
+      </table>
+      <p style="margin-top:12px">
+        想自己核实：把下载到的文件上传到
+        <a href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noopener">VirusTotal</a>
+        扫描，或对照上面的 SHA-256。
+      </p>
+    </details>
+
+    <details>
+      <summary>为什么消息不是 WebSocket 实时推送？</summary>
+      <p>聊天窗口打开时每 2 秒同步一次新消息，会话列表每 4 秒刷新一次。</p>
+      <p>这是刻意的取舍：长连接要维持心跳、处理断线重连、在后台常驻，耗电和实现复杂度都明显更高。
+         对文字聊天来说，2 秒延迟的体感与实时没有区别。后续如果要支持语音或视频，才会引入长连接。</p>
+    </details>
+
+    <details>
+      <summary>消息加密吗？</summary>
+      <p>传输用 HTTPS，但<b>不是端到端加密</b>。服务器数据库里消息是明文，管理员技术上可见。</p>
+      <p>所以请不要用它发送密码、证件、银行卡等敏感内容。端到端加密在计划中，实现后会明确标注版本。</p>
+    </details>
+
+    <details>
+      <summary>需要 Google 服务框架吗？会读我的通讯录吗？</summary>
+      <p>都不需要。客户端只申请网络、通知，以及可选的存储与安装应用权限。
+         不申请通讯录、短信、定位，也不读取已安装应用列表。</p>
+    </details>
+
+    <details>
       <summary>提示「应用未安装」怎么办？</summary>
       <p>先卸载旧版本再安装；确认系统为 Android 7.0 以上；在「设置 → 安全 → 安装未知应用」中放行浏览器。</p>
-      <p style="margin-top:10px;color:#8a9099;font-size:12.5px">Windows 版第一次运行时，Edge 可能提示「很少人下载 TiuTiu.exe」，
-      点提示里的「更多」→「保留」即可。这是未购买代码签名证书导致的，不是病毒。</p>
     </details>
+
     <details>
-      <summary>需要 Google 服务框架吗？</summary>
-      <p>不需要。客户端直接连接官方服务器，不依赖第三方 SDK，也不读取通讯录与短信。</p>
-    </details>
-    <details>
-      <summary>安装包安全吗？</summary>
-      <p>使用固定密钥签名，下载后可核对 SHA-256：</p>
-      <pre class="hash" id="hash">读取中…</pre>
-    </details>
-    <details>
-      <summary>消息是实时的吗？</summary>
-      <p>聊天窗口每 2 秒同步一次新消息，实际体验接近实时；为降低功耗未使用长连接推送。</p>
+      <summary>iOS / macOS / Linux 什么时候有？</summary>
+      <p>目前没有排期。做一个端要覆盖界面、通知、更新三条链路，人手不够时宁可先不做，
+         也不放一个能点但用不了的入口。上线时会在这里和 GitHub 同时公告。</p>
     </details>
   </div>
 </section>
@@ -232,38 +315,27 @@
   <div class="sec-in foot-in">
     <span>© 2026 Natity · TiuTiu</span>
     <span class="foot-links">
-      <a href="https://natity.org/status.html">服务状态</a>
+      <a href="https://www.natity.org/">Natity 主页</a>
+      <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a>
       <a href="#download">下载</a>
     </span>
   </div>
 </footer>
 
 <script>
-(function () {
-  fetch('download/apk.json', { cache: 'no-store' })
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      if (j.size_h) document.querySelectorAll('.js-size').forEach(function (e) { e.textContent = j.size_h; });
-      if (j.built) document.querySelectorAll('.js-built').forEach(function (e) { e.textContent = j.built; });
-      if (j.version) document.querySelectorAll('.js-ver').forEach(function (e) { e.textContent = j.version; });
-      var h = document.getElementById('hash');
-      if (h && j.sha256) h.textContent = j.sha256;
-    })
-    .catch(function () {});
-})();
-</script>
-
-<script>
+/* 平台识别 + 切换 */
 (function () {
   var DATA = {
     android: { text: "Android 版下载", file: "download/TiuTiu.apk", size: "820 KB",
-               req: "Android 7.0 及以上", ok: true },
+               req: "Android 7.0 及以上", ver: "5.9.1", ok: true },
     windows: { text: "Windows 版下载", file: "download/TiuTiu.exe", size: "68 KB",
-               req: "Windows 7 及以上", ok: true },
-    ios:     { text: "iOS 版暂未支持", file: "", size: "—", req: "敬请期待", ok: false },
-    mac:     { text: "macOS 版暂未支持", file: "", size: "—", req: "敬请期待", ok: false },
-    linux:   { text: "Linux 版暂未支持", file: "", size: "—", req: "敬请期待", ok: false }
+               req: "Windows 7 及以上", ver: "2.7.0", ok: true },
+    ios:     { text: "iOS 版开发中", file: "", size: "—", req: "暂无排期", ver: "", ok: false },
+    mac:     { text: "macOS 版开发中", file: "", size: "—", req: "暂无排期", ver: "", ok: false },
+    linux:   { text: "Linux 版开发中", file: "", size: "—", req: "暂无排期", ver: "", ok: false }
   };
+
+  var note = document.getElementById("platNote");
 
   function detect() {
     var ua = navigator.userAgent || "";
@@ -280,23 +352,30 @@
     var pill = document.getElementById("dl");
     var text = document.getElementById("dlText");
     var size = document.getElementById("dlSize");
-    var req = document.getElementById("dlReq");
+    var req  = document.getElementById("dlReq");
+    var ver  = document.getElementById("dlVer");
     if (!pill || !text) return;
 
     text.textContent = d.text;
     if (size) size.textContent = d.size;
     if (req) req.textContent = d.req;
+    if (ver) ver.textContent = d.ver || "—";
 
     if (d.ok) {
       pill.setAttribute("href", d.file);
       pill.setAttribute("download", "");
       pill.style.opacity = "1";
       pill.style.pointerEvents = "auto";
+      if (note) note.textContent = "";
     } else {
       pill.removeAttribute("href");
       pill.removeAttribute("download");
-      pill.style.opacity = ".55";
+      pill.style.opacity = ".5";
       pill.style.pointerEvents = "none";
+      if (note) {
+        note.textContent = (key === "ios" ? "iOS" : key === "mac" ? "macOS" : "Linux") +
+          " 客户端还没开始做，暂时没有可下载的版本。现在可以在手机上用 Android 版。";
+      }
     }
 
     var items = document.querySelectorAll(".platforms .plat");
@@ -309,27 +388,60 @@
     }
   }
 
-  function bind() {
-    var items = document.querySelectorAll(".platforms .plat");
-    for (var i = 0; i < items.length; i++) {
-      (function (it) {
-        var key = it.getAttribute("data-key");
-        it.style.cursor = "pointer";
-        it.addEventListener("click", function (e) {
-          e.preventDefault();
-          apply(key);
-          try { localStorage.setItem("tiutiu_plat", key); } catch (err) {}
-        });
-      })(items[i]);
-    }
+  var items = document.querySelectorAll(".platforms .plat");
+  for (var i = 0; i < items.length; i++) {
+    (function (it) {
+      var key = it.getAttribute("data-key");
+      it.style.cursor = "pointer";
+      it.addEventListener("click", function (e) {
+        e.preventDefault();
+        apply(key);
+        try { localStorage.setItem("tiutiu_plat", key); } catch (err) {}
+      });
+    })(items[i]);
   }
 
   var saved = null;
   try { saved = localStorage.getItem("tiutiu_plat"); } catch (e) {}
   apply(saved || detect());
-  bind();
+})();
+</script>
+
+<script>
+/* 校验信息：只从 hashes.json 读，页面不写死哈希 */
+(function () {
+  var box = document.getElementById("hashList");
+  if (!box) return;
+
+  function row(d, shaFile) {
+    var wrap = document.createElement("div");
+    wrap.className = "hash-row";
+    wrap.innerHTML =
+      '<span class="fname">' + d.name + '</span>' +
+      '<span class="fsize">' + (d.size_h || "") + '</span>' +
+      '<code>' + (d.sha256 || "") + '</code>' +
+      '<a href="download/' + shaFile + '" style="color:#0a84ff;font-size:12px;text-decoration:none">.sha256</a>';
+    return wrap;
+  }
+
+  fetch("download/hashes.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      box.innerHTML = "";
+      if (j.apk)   box.appendChild(row(j.apk, "TiuTiu.apk.sha256"));
+      if (j.exe)   box.appendChild(row(j.exe, "TiuTiu.exe.sha256"));
+      if (j.admin) box.appendChild(row(j.admin, "TiuTiuAdmin.apk.sha256"));
+
+      var stamp = document.createElement("p");
+      stamp.style.cssText = "margin-top:12px;color:#5c6878;font-size:11.5px";
+      stamp.textContent = "生成时间：" + (j.generated || "").replace("T", " ");
+      box.appendChild(stamp);
+
+    })
+    .catch(function () {
+      box.innerHTML = '<p style="color:#f0a35e;font-size:13px">校验信息读取失败，请刷新页面重试。</p>';
+    });
 })();
 </script>
 </body>
-
 </html>

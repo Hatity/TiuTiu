@@ -645,7 +645,7 @@ class RegisterForm : Form
 
 static class UpdateCheck
 {
-    public const string Version = "2.7.0";
+    public const string Version = "2.8.0";
 
     static int CompareVersion(string a, string b)
     {
@@ -816,7 +816,7 @@ class MainForm : Form
         right.Controls.Add(msgs);
         msgs.BringToFront();
 
-        timer.Interval = 4000;
+        timer.Interval = 1500;
         timer.Tick += (s, e) => Poll();
         timer.Start();
 
