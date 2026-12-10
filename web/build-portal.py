@@ -49,10 +49,19 @@ CSS = """
 
   /* Hero */
   .hero{position:relative;overflow:hidden;padding:104px 0 92px;
-    background:
-      radial-gradient(1100px 520px at 18% -10%,rgba(59,158,255,.22),transparent 62%),
-      radial-gradient(900px 480px at 88% 8%,rgba(139,123,255,.18),transparent 60%),
-      linear-gradient(180deg,#090b0f 0%,#0b0f16 55%,#090b0f 100%);
+    background-image:
+      linear-gradient(180deg,rgba(9,11,15,.55) 0%,rgba(9,11,15,.30) 45%,rgba(9,11,15,.92) 100%),
+      radial-gradient(900px 460px at 86% 6%,rgba(139,123,255,.20),transparent 62%),
+      url("/assets/hero-blue.jpg");
+    background-size:auto,auto,cover;
+    background-position:center,center,center 30%;
+    background-repeat:no-repeat;
+  }
+  .hero.deep{
+    background-image:
+      linear-gradient(180deg,rgba(9,11,15,.62) 0%,rgba(9,11,15,.40) 50%,rgba(9,11,15,.94) 100%),
+      url("/assets/hero-deep.jpg");
+    background-size:auto,cover;
   }
   .hero::before{content:"";position:absolute;inset:0;pointer-events:none;
     background-image:linear-gradient(var(--line) 1px,transparent 1px),
@@ -352,7 +361,7 @@ home = """
 
 # ---------------- 产品 ----------------
 products = """
-<section class="hero" style="padding:80px 0 60px">
+<section class="hero deep" style="padding:80px 0 60px">
   <div class="wrap">
     <span class="kicker">PRODUCTS</span>
     <h1>产品<span class="accent">矩阵</span></h1>
@@ -412,7 +421,7 @@ products = """
 
 # ---------------- 动态 ----------------
 news = """
-<section class="hero" style="padding:80px 0 60px">
+<section class="hero deep" style="padding:80px 0 60px">
   <div class="wrap">
     <span class="kicker">CHANGELOG</span>
     <h1>更新<span class="accent">动态</span></h1>
@@ -453,7 +462,7 @@ news = """
 
 # ---------------- 关于 ----------------
 about = """
-<section class="hero" style="padding:80px 0 60px">
+<section class="hero deep" style="padding:80px 0 60px">
   <div class="wrap">
     <span class="kicker">ABOUT</span>
     <h1>关于 <span class="accent">Natity</span></h1>
@@ -496,7 +505,7 @@ about = """
 
 # ---------------- 联系 ----------------
 contact = """
-<section class="hero" style="padding:80px 0 60px">
+<section class="hero deep" style="padding:80px 0 60px">
   <div class="wrap">
     <span class="kicker">CONTACT</span>
     <h1>关注与<span class="accent">联系</span></h1>
