@@ -211,7 +211,7 @@ def page(slug, title, desc, active, body):
   "url": "{site}",
   "founder": {{ "@type": "Person", "name": "Mialow", "url": "{gh}" }},
   "logo": "https://tt.natity.org/assets/icon-512.png",
-  "description": "Natity 是一家独立软件公司，对外发布的产品为 TiuTiu 即时通讯。",
+  "description": "Natity 是一个独立开发团队，对外发布的产品为 TiuTiu 即时通讯。",
   "address": {{ "@type": "PostalAddress", "addressRegion": "河南", "addressCountry": "CN" }},
   "sameAs": ["{ks}", "{bili}", "{gh}", "{gitee}"],
   "contactPoint": {{ "@type": "ContactPoint", "contactType": "customer support", "email": "3944192464@qq.com" }}
@@ -269,10 +269,10 @@ home = """
     <img src="https://tt.natity.org/assets/02-chat-phone.png" alt="TiuTiu 聊天界面">
   </div>
   <div class="wrap">
-    <span class="kicker">NATITY · 独立软件公司</span>
+    <span class="kicker">NATITY · 独立开发团队</span>
     <h1>做<em style="font-style:normal;color:inherit">真正能用</em>的软件<br><span class="accent">自己也在长期使用</span></h1>
     <p class="lead">
-      Natity 的产品线覆盖即时通讯、站点工具与内部系统。规模不大，但每款产品都自己天天在用：
+      我们是一个规模不大的团队，产品线覆盖即时通讯、站点工具与内部系统。每款产品都自己天天在用：
       源码公开、安装包带校验值，没做好的功能会直接写明。
     </p>
     <div class="cta">
@@ -467,7 +467,7 @@ about = """
     <span class="kicker">ABOUT</span>
     <h1>关于 <span class="accent">Natity</span></h1>
     <p class="lead">
-      Natity 是一家独立软件公司，由 Mialow 创办，位于河南。产品线比较宽：有对外发布的即时通讯，
+      Natity 是一个独立开发团队，由 Mialow 发起，成员在河南。产品线比较宽：有对外发布的即时通讯，
       也有内部在用的工具。不论大小，判断标准都一样：安装包多大、要什么权限、数据存在哪、出了问题谁负责。
     </p>
   </div>
@@ -476,8 +476,8 @@ about = """
 <section class="tight">
   <div class="wrap">
     <table class="kv">
-      <tr><td>公司</td><td>Natity</td></tr>
-      <tr><td>创始人</td><td>Mialow</td></tr>
+      <tr><td>团队</td><td>Natity</td></tr>
+      <tr><td>负责人</td><td>Mialow</td></tr>
       <tr><td>所在地</td><td>河南</td></tr>
       <tr><td>公开产品</td><td>TiuTiu 即时通讯（安卓 / Windows）</td></tr>
       <tr><td>源码许可</td><td>MIT</td></tr>
@@ -542,7 +542,7 @@ contact = """
       </a>
     </div>
     <p class="lead" style="margin-top:26px;color:#7c8899;font-size:13.5px">
-      公司信息：Natity · 河南 · 3944192464@qq.com　｜　问题反馈建议走 QQ 群或 GitHub Issues，安全与隐私相关问题请用邮件。
+      团队信息：Natity · 河南 · 3944192464@qq.com　｜　问题反馈建议走 QQ 群或 GitHub Issues，安全与隐私相关问题请用邮件。
     </p>
   </div>
 </section>
@@ -550,8 +550,8 @@ contact = """
    .replace("{gh}", GH).replace("{gitee}", GITEE)
 
 PAGES = {
-    "": ("Natity 官方网站 · 独立软件公司",
-         "Natity 是一家独立软件公司，位于河南，创始人 Mialow。对外发布 TiuTiu 即时通讯，安卓 820 KB，Windows 68 KB，源码 MIT 公开。",
+    "": ("Natity 官方网站 · 独立开发团队",
+         "Natity 是一个独立开发团队，位于河南，负责人 Mialow。对外发布 TiuTiu 即时通讯，安卓 820 KB，Windows 68 KB，源码 MIT 公开。",
          "home", home),
     "products": ("产品矩阵 · Natity",
          "Natity 的产品：TiuTiu 即时通讯（安卓 / Windows）、TiuTiu 服务端（开源）、站点工具（筹备中）、管理端（内部使用）。",
@@ -559,8 +559,8 @@ PAGES = {
     "news": ("更新动态 · Natity",
          "Natity 与 TiuTiu 的版本记录：5.9.2 图片改 WebP 降到 820 KB、Windows 2.8.0 修复 TLS、5.8.0 账号体系调整。",
          "news", news),
-    "about": ("关于 Natity · 独立软件公司",
-         "Natity 是一家独立软件公司，由 Mialow 创办，位于河南。三条原则：做完再说、能公开就公开、不碰无关数据。",
+    "about": ("关于 Natity · 独立开发团队",
+         "Natity 是一个独立开发团队，由 Mialow 发起，位于河南。三条原则：做完再说、能公开就公开、不碰无关数据。",
          "about", about),
     "contact": ("联系与关注 · Natity",
          "Natity 官方渠道：QQ 群 1101964816、哔哩哔哩、快手、GitHub、Gitee、邮箱 3944192464@qq.com。",
