@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Natity · 官方网站</title>
-<meta name="description" content="Natity 官方门户。我们做小而克制的软件，TiuTiu 即时通讯是其中一款。">
+<meta name="description" content="Natity 官方门户。做小而克制的软件，TiuTiu 即时通讯是其中一款。">
 <style>
   :root{
     --blue:#1a7cf5; --blue-d:#0f66d0; --ink:#1b1f24; --ink2:#3d4650;
@@ -16,14 +16,15 @@
   a:hover{color:var(--blue)}
   .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 
-  .topbar{background:#fff;border-bottom:1px solid var(--line)}
+  /* 顶栏 */
+  .topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
   .topbar .row{display:flex;align-items:center;gap:14px;height:64px}
   .brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:700}
   .brand i{width:34px;height:34px;border-radius:9px;background:#111;color:#fff;font-style:normal;
     display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
   .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
     background:#eef4ff;color:var(--blue);font-size:12.5px;font-weight:600}
-  .search{flex:1;max-width:420px;margin-left:8px;position:relative}
+  .search{flex:1;max-width:400px;margin-left:8px;position:relative}
   .search input{width:100%;height:38px;border-radius:19px;border:1px solid var(--line);
     background:#f7f9fc;padding:0 92px 0 16px;font-size:13.5px;outline:none}
   .search b{position:absolute;right:4px;top:4px;height:30px;line-height:30px;padding:0 16px;
@@ -35,26 +36,42 @@
   .btn.primary:hover{background:var(--blue-d);color:#fff}
   .btn.line{border:1px solid var(--line);background:#fff;color:var(--ink2)}
 
-  .channel{background:#fff;border-bottom:1px solid var(--line)}
+  /* 频道栏（SPA 导航） */
+  .channel{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:19}
   .channel .row{display:flex;gap:26px;height:46px;align-items:center;overflow-x:auto}
-  .channel a{font-size:14.5px;color:var(--ink2);white-space:nowrap;position:relative;padding:12px 0}
+  .channel a{font-size:14.5px;color:var(--ink2);white-space:nowrap;position:relative;padding:12px 0;cursor:pointer}
   .channel a.on{color:var(--blue);font-weight:700}
   .channel a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:var(--blue)}
 
-  main{padding:22px 0 44px}
-  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+  main{padding:22px 0 44px;min-height:calc(100vh - 250px)}
+  .view{display:none}
+  .view.on{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
   .panel{background:var(--card);border-radius:12px;padding:22px;border:1px solid var(--line)}
   .panel + .panel{margin-top:20px}
   .panel h3{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
   .panel h3 em{font-style:normal;width:4px;height:16px;border-radius:2px;background:var(--blue)}
-  .panel p.lead{color:var(--gray);font-size:13.5px;margin-bottom:16px}
+  .panel p.lead{color:var(--gray);font-size:13.5px;line-height:1.9}
 
-  .headline h1{font-size:27px;line-height:1.45;font-weight:800;letter-spacing:-.2px}
-  .headline .sub{margin-top:10px;color:var(--gray);font-size:14px}
-  .headline .links{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;margin-top:18px;
-    padding-top:16px;border-top:1px dashed var(--line)}
-  .headline .links a{font-size:14px;color:var(--ink2);display:flex;gap:7px;align-items:baseline}
-  .headline .links a span{color:#b9c2ce;font-size:12px}
+  /* 首页 hero */
+  .hero{padding:34px 26px 30px}
+  .hero h1{font-size:29px;line-height:1.45;font-weight:800;letter-spacing:-.3px}
+  .hero h1 span{color:var(--blue)}
+  .hero p{margin-top:12px;color:var(--gray);font-size:14.5px;max-width:720px}
+  .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:22px}
+  .quick a{
+    display:flex;align-items:center;gap:12px;padding:14px;border-radius:11px;
+    background:#f7f9fc;border:1px solid var(--line);transition:.15s;
+  }
+  .quick a:hover{background:#eef4ff;border-color:#cfe0fb;transform:translateY(-2px)}
+  .quick i{
+    width:38px;height:38px;border-radius:10px;background:#e8eef8;color:#2b5f9e;
+    display:flex;align-items:center;justify-content:center;font-size:17px;font-style:normal;font-weight:800;flex:0 0 38px;
+  }
+  .quick b{display:block;font-size:14px}
+  .quick span{display:block;color:var(--gray);font-size:12px}
 
   /* 产品行 */
   .prod{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:flex-start}
@@ -63,47 +80,47 @@
     background:linear-gradient(135deg,#e8f0fd,#d6e6fb);color:#2b5f9e;
     display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
   .prod .body{flex:1;min-width:0}
-  .prod .body b{font-size:15px;display:flex;align-items:center;gap:8px}
-  .prod .body b .tag{font-size:11px;color:#2b7d4f;background:#e7f6ee;border-radius:999px;padding:1px 8px;font-weight:600}
-  .prod .body b .tag.dev{color:#8a6d3b;background:#fdf3e2}
-  .prod .body b .tag.priv{color:#7a5aa8;background:#f2ecfd}
-  .prod .body span{display:block;color:var(--gray);font-size:13px;margin-top:3px;line-height:1.7}
+  .prod .body b{font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{font-size:11px;border-radius:999px;padding:1px 8px;font-weight:600}
+  .tag.ok{color:#2b7d4f;background:#e7f6ee}
+  .tag.dev{color:#8a6d3b;background:#fdf3e2}
+  .tag.priv{color:#7a5aa8;background:#f2ecfd}
+  .prod .body span{display:block;color:var(--gray);font-size:13px;margin-top:3px}
   .prod .go{align-self:center;font-size:13px;color:var(--blue);font-weight:600;white-space:nowrap}
 
-  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
-  .shot{background:#f7f9fc;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-  .shot img{width:100%;height:150px;object-fit:cover;object-position:top;display:block}
-  .shot .cap{padding:10px 12px}
-  .shot .cap b{display:block;font-size:13.5px;margin-bottom:2px}
-  .shot .cap span{color:var(--gray);font-size:12px}
+  /* 社交卡 */
+  .social{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .social a{
+    display:flex;align-items:center;gap:14px;padding:18px;border-radius:12px;
+    border:1px solid var(--line);background:#fff;transition:.15s;
+  }
+  .social a:hover{border-color:#cfe0fb;background:#f7fbff;transform:translateY(-2px)}
+  .social i{
+    width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-style:normal;font-weight:800;flex:0 0 44px;color:#fff;
+  }
+  .social .b{display:block;font-size:14.5px;font-weight:700}
+  .social .s{display:block;color:var(--gray);font-size:12.5px;word-break:break-all}
+  .social .soon{opacity:.55}
 
-  .reco{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .reco a{display:flex;align-items:center;gap:9px;padding:10px;border-radius:9px;background:#f7f9fc;
-    font-size:13px;color:var(--ink2)}
-  .reco a:hover{background:#eef4ff;color:var(--blue)}
-  .reco i{width:26px;height:26px;border-radius:7px;background:#e8eef8;color:#4a6b96;
-    display:flex;align-items:center;justify-content:center;font-size:13px;font-style:normal;font-weight:700}
+  /* 动态 */
+  .timeline{display:flex;flex-direction:column}
+  .tl{display:flex;gap:16px;padding:14px 0;border-bottom:1px dashed var(--line)}
+  .tl:last-child{border-bottom:0}
+  .tl .when{flex:0 0 92px;color:#a7b0bc;font-size:12.5px;padding-top:2px}
+  .tl .what b{font-size:14.5px;display:block;margin-bottom:3px}
+  .tl .what span{color:var(--gray);font-size:13px}
 
   .meta-list{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--gray)}
   .meta-list div{display:flex;justify-content:space-between;gap:10px}
   .meta-list b{color:var(--ink2);font-weight:600}
 
-  .player{position:relative;border-radius:10px;overflow:hidden;background:#0e1116;display:block}
-  .player img{width:100%;display:block;opacity:.92}
-  .player .mask{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.55))}
-  .player .play{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.92);
-    display:flex;align-items:center;justify-content:center}
-  .player .play::after{content:"";width:0;height:0;border-left:16px solid #111;
-    border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
-  .player .tag{position:absolute;left:12px;bottom:10px;color:#fff;font-size:12.5px}
-
-  footer{background:#fff;border-top:1px solid var(--line);padding:28px 0;color:var(--gray);font-size:13px}
+  footer{background:#fff;border-top:1px solid var(--line);padding:26px 0;color:var(--gray);font-size:13px}
   footer .frow{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 
   @media (max-width:980px){
     .grid{grid-template-columns:1fr}
-    .headline h1{font-size:22px}
+    .hero h1{font-size:23px}
     .search{display:none}
   }
 </style>
@@ -112,180 +129,370 @@
 
 <div class="topbar">
   <div class="wrap row">
-    <a class="brand" href="/"><i>N</i>Natity</a>
+    <a class="brand" href="#/home" data-nav="home"><i>N</i>Natity</a>
     <span class="chip">小而克制的软件</span>
     <div class="search">
-      <input placeholder="搜索产品、版本说明、常见问题"
-             onkeydown="if(event.key==='Enter')location='https://tt.natity.org/#faq'">
-      <b onclick="location='https://tt.natity.org/#faq'">搜索</b>
+      <input placeholder="搜索产品、动态、联系方式"
+             onkeydown="if(event.key==='Enter')go('contact')">
+      <b onclick="go('contact')">搜索</b>
     </div>
     <div class="acts">
       <a class="btn line" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn primary" href="#product">查看产品</a>
+      <a class="btn primary" href="#/products" data-nav="products">查看产品</a>
     </div>
   </div>
 </div>
 
 <div class="channel">
   <div class="wrap row">
-    <a class="on" href="/">首页</a>
-    <a href="#product">产品</a>
-    <a href="https://tt.natity.org/">TiuTiu 下载</a>
-    <a href="#news">更新动态</a>
-    <a href="https://tt.natity.org/#privacy">隐私与权限</a>
-    <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">开源仓库</a>
-    <a href="#about">关于</a>
+    <a data-nav="home" class="on">首页</a>
+    <a data-nav="products">产品</a>
+    <a data-nav="news">动态</a>
+    <a data-nav="about">关于</a>
+    <a data-nav="contact">联系</a>
   </div>
 </div>
 
 <main class="wrap">
-  <div class="grid">
 
-    <div>
-      <!-- 头条 -->
-      <section class="panel headline">
-        <h1><a href="https://tt.natity.org/">TiuTiu 5.9.2：安装包 820 KB，消息 1.2 秒内同步</a></h1>
-        <p class="sub">
-          Natity 的第一款公开产品。我们不做功能堆叠，只把聊天这件事做小、做稳、做可核对：
-          内置图片压到 WebP，不需要 Google 服务，权限只留网络与通知，源码 MIT 公开。
-        </p>
-        <div class="links">
-          <a href="https://tt.natity.org/download/TiuTiu.apk">安卓版 820 KB · Android 7.0+<span>下载</span></a>
-          <a href="https://tt.natity.org/download/TiuTiu.exe">电脑版 68 KB · Windows 7+<span>下载</span></a>
-          <a href="https://tt.natity.org/#privacy">不读通讯录、短信、定位，无广告 SDK<span>权限说明</span></a>
-          <a href="https://tt.natity.org/#release">每个安装包提供 SHA-256，页面只读同一份校验文件<span>校验</span></a>
-          <a href="https://tt.natity.org/#faq">端到端加密尚未实现，暂不适合传敏感内容<span>如实说明</span></a>
-          <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">客户端与服务端完整源码<span>GitHub</span></a>
-        </div>
-      </section>
+  <!-- ================= 首页 ================= -->
+  <section class="view on" data-view="home">
+    <div class="grid">
+      <div>
+        <section class="panel hero">
+          <h1>我们做<span>小而克制</span>的软件</h1>
+          <p>
+            Natity 是一个独立开发团队。我们相信工具应该安静：功能少但做完整，包体小但不缺东西，
+            能公开的尽量公开——源码、校验值、以及还没做好的部分。
+          </p>
+          <p style="margin-top:10px">
+            目前公开的产品是 TiuTiu 即时通讯，其余在筹备或仅供内部使用。
+          </p>
 
-      <!-- 产品矩阵 -->
-      <section class="panel" id="product">
-        <h3><em></em>产品</h3>
-        <p class="lead">TiuTiu 是其中之一，其余在筹备或仅供内部使用。</p>
-
-        <div class="prod">
-          <div class="ico">T</div>
-          <div class="body">
-            <b>TiuTiu 即时通讯 <span class="tag">已上线</span></b>
-            <span>安卓与 Windows 双端，群聊、文件、表情包、通知栏与一键更新。820 KB / 68 KB。</span>
+          <div class="quick">
+            <a href="#/products" data-nav="products">
+              <i>▦</i><span><b>产品矩阵</b><span>已上线 / 筹备中 / 内部</span></span>
+            </a>
+            <a href="https://tt.natity.org/" target="_blank" rel="noopener">
+              <i>T</i><span><b>TiuTiu 下载</b><span>安卓 820 KB · 电脑 68 KB</span></span>
+            </a>
+            <a href="#/news" data-nav="news">
+              <i>↻</i><span><b>更新动态</b><span>版本与改动记录</span></span>
+            </a>
+            <a href="#/contact" data-nav="contact">
+              <i>✉</i><span><b>关注我们</b><span>快手 / B站 / GitHub / Gitee / QQ 群</span></span>
+            </a>
           </div>
-          <a class="go" href="https://tt.natity.org/">进入 →</a>
-        </div>
+        </section>
 
-        <div class="prod">
-          <div class="ico">⚙</div>
-          <div class="body">
-            <b>TiuTiu 服务端 <span class="tag">已上线</span></b>
-            <span>单文件 Python + SQLite，systemd 常驻，随源码一并公开，可自建一套。</span>
+        <section class="panel">
+          <h3><em></em>我们怎么做事</h3>
+          <div class="prod">
+            <div class="ico">1</div>
+            <div class="body"><b>先做完，再宣传</b>
+              <span>没实现的功能不会写进宣传页。端到端加密没做完，页面上就写「暂未实现」。</span></div>
           </div>
-          <a class="go" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">看源码 →</a>
-        </div>
-
-        <div class="prod">
-          <div class="ico">▭</div>
-          <div class="body">
-            <b>Natity 站点工具 <span class="tag dev">筹备中</span></b>
-            <span>内部在用的静态站点发布与校验流程，稳定后再考虑公开。</span>
+          <div class="prod">
+            <div class="ico">2</div>
+            <div class="body"><b>能公开的都公开</b>
+              <span>客户端与服务端源码、每个安装包的 SHA-256、已知缺陷，都放在明面上。</span></div>
           </div>
-          <span class="go" style="color:#aab3bf">未公开</span>
-        </div>
-
-        <div class="prod">
-          <div class="ico">🔒</div>
-          <div class="body">
-            <b>TiuTiu 管理端 <span class="tag priv">内部使用</span></b>
-            <span>建号、封禁、禁言、发布通知，只供我们自己使用，不对外提供下载。</span>
+          <div class="prod">
+            <div class="ico">3</div>
+            <div class="body"><b>不碰无关的数据</b>
+              <span>不接广告与统计 SDK，不申请通讯录、短信、定位权限，不做用户画像。</span></div>
           </div>
-          <span class="go" style="color:#aab3bf">不公开</span>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <!-- 更新动态 -->
-      <section class="panel" id="news">
-        <h3><em></em>更新动态</h3>
-        <div class="shots">
-          <a class="shot" href="https://tt.natity.org/assets/01-chats-phone.png" target="_blank">
-            <img src="https://tt.natity.org/assets/01-chats-phone.png" alt="会话列表">
-            <div class="cap"><b>会话列表</b><span>头像按名字配色，未读实时刷新</span></div>
-          </a>
-          <a class="shot" href="https://tt.natity.org/assets/02-chat-phone.png" target="_blank">
-            <img src="https://tt.natity.org/assets/02-chat-phone.png" alt="聊天窗口">
-            <div class="cap"><b>聊天窗口</b><span>圆角气泡，1.2 秒同步新消息</span></div>
-          </a>
-          <a class="shot" href="https://tt.natity.org/assets/03-emoji-phone.png" target="_blank">
-            <img src="https://tt.natity.org/assets/03-emoji-phone.png" alt="表情面板">
-            <div class="cap"><b>表情面板</b><span>12 张内置表情 + 36 个 emoji</span></div>
-          </a>
-        </div>
-      </section>
-
-      <!-- 关于 -->
-      <section class="panel" id="about">
-        <h3><em></em>关于 Natity</h3>
-        <p class="lead" style="margin-bottom:0">
-          我们做小而克制的软件：功能少但做完整，包体小但不缺东西，能公开的尽量公开（源码、校验值、已知不足）。
-          不接广告、不做统计上报、不收集与产品无关的权限。产品出问题会写清楚是哪一步、影响到谁。
-        </p>
-      </section>
+      <aside>
+        <section class="panel">
+          <h3><em></em>最近更新</h3>
+          <div class="meta-list">
+            <div><span>TiuTiu 安卓</span><b>5.9.2</b></div>
+            <div><span>TiuTiu 电脑</span><b>2.8.0</b></div>
+            <div><span>服务端</span><b>Python 单文件</b></div>
+            <div><span>门户</span><b>本次改版</b></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h3><em></em>关注我们</h3>
+          <div class="meta-list">
+            <div><span>QQ 群</span><b>1101964816</b></div>
+            <div><span>快手</span><b>Natity</b></div>
+            <div><span>B 站</span><b>3546746093308493</b></div>
+            <div><span>GitHub</span><b>Natity</b></div>
+            <div><span>Gitee</span><b>Mialow</b></div>
+          </div>
+          <p style="margin-top:14px"><a class="btn line" href="#/contact" data-nav="contact" style="width:100%">查看全部入口</a></p>
+        </section>
+      </aside>
     </div>
+  </section>
 
-    <!-- 右栏 -->
-    <aside>
-      <section class="panel">
-        <h3><em></em>快速入口</h3>
-        <div class="reco">
-          <a href="https://tt.natity.org/download/TiuTiu.apk"><i>T</i>安卓版</a>
-          <a href="https://tt.natity.org/download/TiuTiu.exe"><i>▭</i>电脑版</a>
-          <a href="https://tt.natity.org/"><i>↓</i>下载站</a>
-          <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener"><i>⌘</i>源码</a>
-        </div>
-      </section>
+  <!-- ================= 产品 ================= -->
+  <section class="view" data-view="products">
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <h3><em></em>产品矩阵</h3>
+          <p class="lead">TiuTiu 是其中之一。标注「内部」的产品不对外提供下载。</p>
 
-      <section class="panel">
-        <h3><em></em>版本速览</h3>
-        <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink2)">
-          <div><b style="color:var(--blue)">Android</b> 5.9.2 · 820 KB</div>
-          <div><b style="color:var(--blue)">Windows</b> 2.8.0 · 68 KB</div>
-          <div><b style="color:var(--blue)">服务端</b> Python · 单文件</div>
-        </div>
-      </section>
+          <div class="prod">
+            <div class="ico">T</div>
+            <div class="body">
+              <b>TiuTiu 即时通讯 <span class="tag ok">已上线</span></b>
+              <span>安卓与 Windows 双端。群聊、文件、表情包、通知栏、一键更新。820 KB / 68 KB。</span>
+            </div>
+            <a class="go" href="https://tt.natity.org/" target="_blank" rel="noopener">进入 →</a>
+          </div>
 
-      <section class="panel">
-        <h3><em></em>界面预览</h3>
-        <a class="player" href="https://tt.natity.org/assets/02-chat-phone.png" target="_blank">
-          <img src="https://tt.natity.org/assets/02-chat-phone.png" alt="界面预览">
-          <span class="mask"><span class="play"></span></span>
-          <span class="tag">聊天窗口 · 圆角气泡</span>
+          <div class="prod">
+            <div class="ico">⚙</div>
+            <div class="body">
+              <b>TiuTiu 服务端 <span class="tag ok">已上线</span></b>
+              <span>单文件 Python + SQLite，systemd 常驻。随源码公开，可以自建一套。</span>
+            </div>
+            <a class="go" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">看源码 →</a>
+          </div>
+
+          <div class="prod">
+            <div class="ico">▭</div>
+            <div class="body">
+              <b>Natity 站点工具 <span class="tag dev">筹备中</span></b>
+              <span>内部在用的静态站点发布与哈希校验流程，稳定后再考虑公开。</span>
+            </div>
+            <span class="go" style="color:#aab3bf">未公开</span>
+          </div>
+
+          <div class="prod">
+            <div class="ico">🔒</div>
+            <div class="body">
+              <b>TiuTiu 管理端 <span class="tag priv">内部使用</span></b>
+              <span>建号、删除、限时封禁、限时禁言、发布通知。只供我们自己使用，不对外提供下载。</span>
+            </div>
+            <span class="go" style="color:#aab3bf">不公开</span>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel">
+          <h3><em></em>下载</h3>
+          <div class="meta-list">
+            <div><span>安卓版</span><b><a href="https://tt.natity.org/download/TiuTiu.apk">820 KB</a></b></div>
+            <div><span>电脑版</span><b><a href="https://tt.natity.org/download/TiuTiu.exe">68 KB</a></b></div>
+            <div><span>校验值</span><b><a href="https://tt.natity.org/download/hashes.json">hashes.json</a></b></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h3><em></em>许可</h3>
+          <p class="lead" style="margin-bottom:0">
+            客户端与服务端源码以 MIT 许可公开，可以自由使用、修改、分发；保留版权声明即可。
+          </p>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 动态 ================= -->
+  <section class="view" data-view="news">
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <h3><em></em>更新动态</h3>
+          <div class="timeline">
+            <div class="tl"><div class="when">2026-12-10</div>
+              <div class="what"><b>官网改版</b>
+                <span>门户改为公司级，TiuTiu 放到产品与快捷入口；新增产品矩阵、联系入口与页面内切换。</span></div></div>
+            <div class="tl"><div class="when">2026-12-10</div>
+              <div class="what"><b>TiuTiu Windows 2.8.0</b>
+                <span>修复 TLS 1.2 导致连不上服务器；会话列表与消息气泡重写；邮箱验证码注册；同步间隔 1.5 秒。</span></div></div>
+            <div class="tl"><div class="when">2026-12-09</div>
+              <div class="what"><b>TiuTiu 5.9.2</b>
+                <span>图片改 WebP，安装包 14.3 MB → 820 KB；聊天同步 2 秒 → 1.2 秒；点聊天头像看资料卡。</span></div></div>
+            <div class="tl"><div class="when">2026-12-09</div>
+              <div class="what"><b>TiuTiu 5.8.0</b>
+                <span>账号精简为头像 / 名字 / TiuTiu号 / 密码，登录只认号；邮箱验证码注册与找回密码。</span></div></div>
+            <div class="tl"><div class="when">2026-12-08</div>
+              <div class="what"><b>4.0 – 4.4 系列</b>
+                <span>深色主题与矢量图标、群公告 / 群成员 / 群主转让、官方群自动加入、管理端封禁与禁言。</span></div></div>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel">
+          <h3><em></em>订阅方式</h3>
+          <p class="lead" style="margin-bottom:12px">没有邮件列表，更新只在这几个地方同步发：</p>
+          <div class="meta-list">
+            <div><span>GitHub</span><b><a href="https://github.com/Natity/TiuTiu/releases" target="_blank" rel="noopener">Releases</a></b></div>
+            <div><span>QQ 群</span><b><a href="https://qm.qq.com/cgi-bin/qm/qr?k=1101964816" target="_blank" rel="noopener">1101964816</a></b></div>
+            <div><span>下载站</span><b><a href="https://tt.natity.org/" target="_blank" rel="noopener">tt.natity.org</a></b></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 关于 ================= -->
+  <section class="view" data-view="about">
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <h3><em></em>关于 Natity</h3>
+          <p class="lead">
+            Natity 是一个独立团队，做自用的工具，也把这些工具公开出来。我们不追求产品数量，
+            更在意做出来的东西经不经得起细看：安装包多大、要什么权限、数据存在哪、出了事谁负责。
+          </p>
+          <p class="lead" style="margin-top:12px">
+            目前唯一公开的产品是 TiuTiu 即时通讯。它跑在我们自己的服务器上，源码在 GitHub，
+            每个版本都提供 SHA-256 校验值；还没做好的功能（比如端到端加密）会明说没做。
+          </p>
+        </section>
+
+        <section class="panel">
+          <h3><em></em>三条原则</h3>
+          <div class="prod">
+            <div class="ico">1</div>
+            <div class="body"><b>做完再说</b>
+              <span>没实现的功能不进宣传页；已知问题写在下载站的说明里，不藏着。</span></div>
+          </div>
+          <div class="prod">
+            <div class="ico">2</div>
+            <div class="body"><b>能公开就公开</b>
+              <span>源码、校验值、发布记录、服务状态，能放出来的都放在外面。</span></div>
+          </div>
+          <div class="prod">
+            <div class="ico">3</div>
+            <div class="body"><b>不碰无关数据</b>
+              <span>不接广告与统计 SDK；权限只留必须用的，能不用就不用。</span></div>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel">
+          <h3><em></em>基本信息</h3>
+          <div class="meta-list">
+            <div><span>公开产品</span><b>1 款</b></div>
+            <div><span>源码许可</span><b>MIT</b></div>
+            <div><span>服务器</span><b>自建</b></div>
+            <div><span>广告 SDK</span><b>0 个</b></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h3><em></em>站点</h3>
+          <div class="meta-list">
+            <div><span>门户</span><b>natity.org</b></div>
+            <div><span>下载站</span><b>tt.natity.org</b></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 联系 ================= -->
+  <section class="view" data-view="contact">
+    <section class="panel">
+      <h3><em></em>关注与联系</h3>
+      <p class="lead" style="margin-bottom:18px">所有账号都是同一套内容，挑你常用的关注就行。</p>
+
+      <div class="social">
+        <a href="https://qm.qq.com/cgi-bin/qm/qr?k=1101964816" target="_blank" rel="noopener">
+          <i style="background:#12b7f5">Q</i>
+          <span><span class="b">官方 QQ 群</span><span class="s">1101964816 · 反馈与公告</span></span>
         </a>
-      </section>
 
-      <section class="panel">
-        <h3><em></em>关键信息</h3>
-        <div class="meta-list">
-          <div><span>公开产品</span><b>1 款</b></div>
-          <div><span>消息同步</span><b>1.2 秒</b></div>
-          <div><span>广告 SDK</span><b>0 个</b></div>
-          <div><span>数据位置</span><b>自有服务器</b></div>
-          <div><span>端到端加密</span><b>暂未实现</b></div>
-          <div><span>源码许可</span><b>MIT</b></div>
-        </div>
-      </section>
-    </aside>
+        <a href="https://space.bilibili.com/3546746093308493" target="_blank" rel="noopener">
+          <i style="background:#fb7299">B</i>
+          <span><span class="b">哔哩哔哩</span><span class="s">space.bilibili.com/3546746093308493</span></span>
+        </a>
 
-  </div>
+        <a href="https://www.kuaishou.com/" target="_blank" rel="noopener" class="soon">
+          <i style="background:#ff5000">K</i>
+          <span><span class="b">快手</span><span class="s">主页链接待补，先在站内搜 Natity</span></span>
+        </a>
+
+        <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">
+          <i style="background:#24292f">G</i>
+          <span><span class="b">GitHub</span><span class="s">github.com/Natity/TiuTiu</span></span>
+        </a>
+
+        <a href="https://gitee.com/Mialow" target="_blank" rel="noopener">
+          <i style="background:#c71d23">G</i>
+          <span><span class="b">Gitee</span><span class="s">gitee.com/Mialow</span></span>
+        </a>
+
+        <a href="mailto:3944192464@qq.com">
+          <i style="background:#5c6673">✉</i>
+          <span><span class="b">邮件</span><span class="s">3944192464@qq.com</span></span>
+        </a>
+      </div>
+
+      <p class="lead" style="margin-top:18px">
+        问题反馈建议走 QQ 群或 GitHub Issues，两个地方都会看。安全或隐私相关问题请用邮件。
+      </p>
+    </section>
+  </section>
+
 </main>
 
 <footer>
   <div class="wrap frow">
     <span>© 2026 Natity. All Rights Reserved.</span>
     <span>
-      <a href="https://tt.natity.org/">TiuTiu</a> ·
+      <a href="#/products" data-nav="products">产品</a> ·
+      <a href="https://tt.natity.org/" target="_blank" rel="noopener">TiuTiu</a> ·
       <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a> ·
-      <a href="https://tt.natity.org/#faq">帮助</a>
+      <a href="#/contact" data-nav="contact">联系</a>
     </span>
   </div>
 </footer>
+
+<script>
+(function () {
+  var views = document.querySelectorAll(".view");
+  var navs  = document.querySelectorAll("[data-nav]");
+
+  function setView(name) {
+    var found = false;
+    views.forEach(function (v) {
+      var on = v.getAttribute("data-view") === name;
+      v.classList.toggle("on", on);
+      if (on) found = true;
+    });
+    if (!found) { name = "home"; views[0].classList.add("on"); }
+
+    document.querySelectorAll(".channel a").forEach(function (a) {
+      a.classList.toggle("on", a.getAttribute("data-nav") === name);
+    });
+    window.scrollTo({ top: 0, behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
+  }
+
+  function go(name) {
+    location.hash = "#/" + name;
+  }
+  window.go = go;
+
+  navs.forEach(function (el) {
+    el.addEventListener("click", function (e) {
+      var name = el.getAttribute("data-nav");
+      if (!name) return;
+      e.preventDefault();
+      go(name);
+    });
+  });
+
+  function fromHash() {
+    var h = (location.hash || "").replace(/^#\/?/, "");
+    return h || "home";
+  }
+
+  window.addEventListener("hashchange", function () { setView(fromHash()); });
+  setView(fromHash());
+})();
+</script>
 
 </body>
 </html>
