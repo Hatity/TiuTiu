@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>关于 Natity · 公司与团队</title>
-<meta name="description" content="Natity 是一家独立软件公司，由 Mialow 创办，产品覆盖即时通讯、站点工具与内部系统。三条原则：做完再说、能公开就公开、不碰无关数据。">
-<meta name="keywords" content="Natity,TiuTiu,即时通讯,自建聊天,开源聊天软件,Mialow">
+<title>关于 Natity · 独立软件公司</title>
+<meta name="description" content="Natity 是一家独立软件公司，由 Mialow 创办，位于河南。三条原则：做完再说、能公开就公开、不碰无关数据。">
+<meta name="keywords" content="Natity,TiuTiu,即时通讯,自建聊天,开源聊天软件,河南">
 <link rel="canonical" href="https://natity.org/about">
 <meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#090b0f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Natity">
-<meta property="og:title" content="关于 Natity · 公司与团队">
-<meta property="og:description" content="Natity 是一家独立软件公司，由 Mialow 创办，产品覆盖即时通讯、站点工具与内部系统。三条原则：做完再说、能公开就公开、不碰无关数据。">
+<meta property="og:title" content="关于 Natity · 独立软件公司">
+<meta property="og:description" content="Natity 是一家独立软件公司，由 Mialow 创办，位于河南。三条原则：做完再说、能公开就公开、不碰无关数据。">
 <meta property="og:url" content="https://natity.org/about">
 <meta property="og:image" content="https://tt.natity.org/assets/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,20 +25,12 @@
   "name": "Natity",
   "alternateName": "Natity 官方网站",
   "url": "https://natity.org",
-  "founder": { "@type": "Person", "name": "Mialow", "url": "https://github.com/Natity" },
+  "founder": { "@type": "Person", "name": "Mialow", "url": "https://github.com/Natity/TiuTiu" },
   "logo": "https://tt.natity.org/assets/icon-512.png",
   "description": "Natity 是一家独立软件公司，对外发布的产品为 TiuTiu 即时通讯。",
-  "sameAs": [
-    "https://www.kuaishou.com/profile/3xpbfehc3ntttbi",
-    "https://space.bilibili.com/3546746093308493",
-    "https://github.com/Natity/TiuTiu",
-    "https://gitee.com/Mialow"
-  ],
-  "contactPoint": {
-    "@type": "ContactPoint",
-    "contactType": "customer support",
-    "email": "3944192464@qq.com"
-  }
+  "address": { "@type": "PostalAddress", "addressRegion": "河南", "addressCountry": "CN" },
+  "sameAs": ["https://www.kuaishou.com/profile/3xpbfehc3ntttbi", "https://space.bilibili.com/3546746093308493", "https://github.com/Natity/TiuTiu", "https://gitee.com/Mialow"],
+  "contactPoint": { "@type": "ContactPoint", "contactType": "customer support", "email": "3944192464@qq.com" }
 }
 </script>
 <script type="application/ld+json">
@@ -48,199 +41,219 @@
   "alternateName": ["Natity 官网", "Natity 官方网站"],
   "url": "https://natity.org",
   "inLanguage": "zh-CN",
-  "publisher": { "@type": "Person", "name": "Mialow" }
+  "publisher": { "@type": "Organization", "name": "Natity" }
 }
 </script>
-
 <style>
   :root{
-    --blue:#1a7cf5; --blue-d:#0f66d0; --ink:#1b1f24; --ink2:#3d4650;
-    --gray:#7a838f; --line:#e6e9ee; --bg:#f4f6f9; --card:#fff;
+    --bg:#090b0f; --bg2:#0d1017; --panel:#12161d; --panel2:#161b24;
+    --line:rgba(255,255,255,.08); --text:#eef2f8; --sub:#98a4b5;
+    --blue:#3b9eff; --blue2:#7cc4ff; --violet:#8b7bff;
   }
   *{margin:0;padding:0;box-sizing:border-box}
-  body{background:var(--bg);color:var(--ink);font:14px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden}
   a{color:inherit;text-decoration:none}
-  a:hover{color:var(--blue)}
-  .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-  .topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-  .topbar .row{display:flex;align-items:center;gap:14px;height:64px}
-  .brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:700}
-  .brand i{width:34px;height:34px;border-radius:9px;background:#111;color:#fff;font-style:normal;
-    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
-    background:#eef4ff;color:var(--blue);font-size:12.5px;font-weight:600}
-  .search{flex:1;max-width:400px;margin-left:8px;position:relative}
-  .search input{width:100%;height:38px;border-radius:19px;border:1px solid var(--line);
-    background:#f7f9fc;padding:0 16px;font-size:13.5px;outline:none}
-  .acts{margin-left:auto;display:flex;gap:10px;align-items:center}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;
-    padding:0 18px;border-radius:18px;font-size:13.5px;font-weight:600;cursor:pointer;border:0}
-  .btn.primary{background:var(--blue);color:#fff}
-  .btn.primary:hover{background:var(--blue-d);color:#fff}
-  .btn.line{border:1px solid var(--line);background:#fff;color:var(--ink2)}
-  .channel{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:19}
-  .channel .row{display:flex;gap:26px;height:46px;align-items:center;overflow-x:auto}
-  .channel a{font-size:14.5px;color:var(--ink2);white-space:nowrap;position:relative;padding:12px 0}
-  .channel a.on{color:var(--blue);font-weight:700}
-  .channel a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:var(--blue)}
-  main{padding:22px 0 44px;min-height:calc(100vh - 250px)}
-  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
-  .panel{background:var(--card);border-radius:12px;padding:22px;border:1px solid var(--line)}
-  .panel + .panel{margin-top:20px}
-  .panel h1{font-size:29px;line-height:1.45;font-weight:800;letter-spacing:-.3px;margin-bottom:12px}
-  .panel h1 span{color:var(--blue)}
-  .panel h2{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
-  .panel h2 em{font-style:normal;width:4px;height:16px;border-radius:2px;background:var(--blue)}
-  .panel p.lead{color:var(--gray);font-size:13.5px;line-height:1.95}
-  .panel p.lead + p.lead{margin-top:10px}
-  .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:22px}
-  .quick a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:11px;
-    background:#f7f9fc;border:1px solid var(--line);transition:.15s}
-  .quick a:hover{background:#eef4ff;border-color:#cfe0fb;transform:translateY(-2px)}
-  .quick i{width:38px;height:38px;border-radius:10px;background:#e8eef8;color:#2b5f9e;
-    display:flex;align-items:center;justify-content:center;font-size:17px;font-style:normal;font-weight:800;flex:0 0 38px}
-  .quick b{display:block;font-size:14px}
-  .quick span{display:block;color:var(--gray);font-size:12px}
-  .prod{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:flex-start}
-  .prod:last-child{border-bottom:0}
-  .prod .ico{width:46px;height:46px;border-radius:12px;flex:0 0 46px;
-    background:linear-gradient(135deg,#e8f0fd,#d6e6fb);color:#2b5f9e;
-    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
-  .prod .body{flex:1;min-width:0}
-  .prod .body b{font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .prod .body p{color:var(--gray);font-size:13px;margin-top:3px}
-  .tag{font-size:11px;border-radius:999px;padding:1px 8px;font-weight:600}
-  .tag.ok{color:#2b7d4f;background:#e7f6ee}
-  .tag.dev{color:#8a6d3b;background:#fdf3e2}
-  .tag.priv{color:#7a5aa8;background:#f2ecfd}
-  .prod .go{align-self:center;font-size:13px;color:var(--blue);font-weight:600;white-space:nowrap}
-  .social{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  .social a{display:flex;align-items:center;gap:14px;padding:18px;border-radius:12px;
-    border:1px solid var(--line);background:#fff;transition:.15s}
-  .social a:hover{border-color:#cfe0fb;background:#f7fbff;transform:translateY(-2px)}
-  .social i{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-    font-size:18px;font-style:normal;font-weight:800;flex:0 0 44px;color:#fff}
-  .social .b{display:block;font-size:14.5px;font-weight:700}
-  .social .s{display:block;color:var(--gray);font-size:12.5px;word-break:break-all}
-  .timeline .tl{display:flex;gap:16px;padding:14px 0;border-bottom:1px dashed var(--line)}
-  .timeline .tl:last-child{border-bottom:0}
-  .timeline .when{flex:0 0 92px;color:#a7b0bc;font-size:12.5px;padding-top:2px}
-  .timeline .what b{font-size:14.5px;display:block;margin-bottom:3px}
-  .timeline .what span{color:var(--gray);font-size:13px}
-  .meta-list{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--gray)}
-  .meta-list div{display:flex;justify-content:space-between;gap:10px}
-  .meta-list b{color:var(--ink2);font-weight:600}
-  .official{
-    display:inline-flex;align-items:center;gap:4px;vertical-align:middle;
-    font-size:11px;font-weight:700;color:#1a7cf5;background:#eaf3ff;
-    border:1px solid #cfe2ff;border-radius:999px;padding:1px 8px;margin-left:8px;
+  a:hover{color:var(--blue2)}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+
+  /* 顶栏 */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(9,11,15,.82);
+    backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+  .nav .row{display:flex;align-items:center;height:64px;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:.2px}
+  .brand i{width:32px;height:32px;border-radius:9px;background:#fff;color:#090b0f;font-style:normal;
+    display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900}
+  .badge{font-size:11px;font-weight:700;color:#8fc9ff;background:rgba(59,158,255,.14);
+    border:1px solid rgba(59,158,255,.35);border-radius:999px;padding:2px 9px;margin-left:4px}
+  .menu{margin-left:auto;display:flex;gap:30px}
+  .menu a{font-size:14.5px;color:var(--sub);position:relative;padding:21px 0}
+  .menu a:hover{color:#fff}
+  .menu a.on{color:#fff;font-weight:600}
+  .menu a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,var(--blue),var(--violet));border-radius:2px}
+
+  /* Hero */
+  .hero{position:relative;overflow:hidden;padding:104px 0 92px;
+    background:
+      radial-gradient(1100px 520px at 18% -10%,rgba(59,158,255,.22),transparent 62%),
+      radial-gradient(900px 480px at 88% 8%,rgba(139,123,255,.18),transparent 60%),
+      linear-gradient(180deg,#090b0f 0%,#0b0f16 55%,#090b0f 100%);
   }
-  .official::before{content:"✓";font-size:10px}
-  .brand .official{margin-left:6px;font-size:10.5px;padding:1px 7px}
-  footer{background:#fff;border-top:1px solid var(--line);padding:26px 0;color:var(--gray);font-size:13px}
-  footer .frow{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
-  @media (max-width:980px){.grid{grid-template-columns:1fr}.panel h1{font-size:23px}.search{display:none}}
+  .hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:64px 64px;opacity:.35;
+    mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 72%)}
+  .hero .wrap{position:relative;z-index:2}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:#9dc9ff;
+    letter-spacing:2px;border:1px solid rgba(59,158,255,.3);border-radius:999px;
+    padding:5px 14px;margin-bottom:26px;background:rgba(59,158,255,.07)}
+  .hero h1{font-size:clamp(34px,4.6vw,58px);line-height:1.24;font-weight:800;letter-spacing:-1px}
+  .hero h1 .accent{color:var(--blue)}
+  .hero p.lead{margin-top:22px;max-width:640px;color:var(--sub);font-size:16px;line-height:1.85}
+  .cta{margin-top:34px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:9px;height:48px;padding:0 26px;border-radius:11px;
+    font-size:15px;font-weight:600;cursor:pointer;border:0;transition:.18s}
+  .btn.primary{background:linear-gradient(135deg,#3b9eff,#6aa7ff);color:#04101f;
+    box-shadow:0 10px 30px rgba(59,158,255,.28)}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(59,158,255,.36);color:#04101f}
+  .btn.text{background:transparent;color:#cfd9e6;padding:0 6px}
+  .btn.text:hover{color:#fff}
+  .btn.line{background:transparent;border:1px solid var(--line);color:#dbe4f0}
+  .hero .meta{margin-top:26px;display:flex;gap:26px;flex-wrap:wrap;color:#7c8899;font-size:13px}
+  .hero .meta b{color:#cfd9e6;font-weight:600}
+
+  .hero-visual{position:absolute;right:-60px;top:30px;width:min(560px,46vw);
+    pointer-events:none;z-index:1;
+    mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 22%,#000 46%);
+    -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 22%,#000 46%)}
+  .hero-visual img{width:100%;display:block;border-radius:18px;
+    transform:perspective(1200px) rotateY(-14deg) rotateZ(-2deg);
+    box-shadow:0 40px 80px rgba(0,0,0,.55);opacity:.92}
+
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .shot{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
+  .shot:hover{transform:translateY(-4px);border-color:rgba(59,158,255,.4)}
+  .shot img{width:100%;height:210px;object-fit:cover;object-position:top;display:block}
+  .shot .cap{padding:12px 14px}
+  .shot .cap b{display:block;font-size:14px;margin-bottom:3px}
+  .shot .cap span{color:var(--sub);font-size:12.5px}
+
+  /* 通用区块 */
+  section{padding:78px 0}
+  section.tight{padding:56px 0}
+  .sec-head{margin-bottom:38px}
+  .sec-head .tag{color:var(--blue);font-size:12.5px;letter-spacing:2px;font-weight:700}
+  .sec-head h2{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.4px;margin-top:8px}
+  .sec-head p{color:var(--sub);margin-top:10px;max-width:680px;font-size:14.5px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px;
+    transition:.2s;position:relative;overflow:hidden}
+  .card:hover{transform:translateY(-4px);border-color:rgba(59,158,255,.4);
+    background:linear-gradient(180deg,rgba(59,158,255,.09),rgba(59,158,255,.02))}
+  .card .ic{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:800;margin-bottom:16px;color:#bfe0ff;
+    background:linear-gradient(135deg,rgba(59,158,255,.28),rgba(139,123,255,.16));
+    border:1px solid rgba(59,158,255,.28)}
+  .card h3{font-size:17px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card p{color:var(--sub);font-size:13.5px;line-height:1.8}
+  .card .go{display:inline-block;margin-top:16px;font-size:13px;color:var(--blue2);font-weight:600}
+  .pill{font-size:10.5px;border-radius:999px;padding:1px 8px;font-weight:700;letter-spacing:.3px}
+  .pill.ok{color:#7ee2b0;background:rgba(60,200,130,.14);border:1px solid rgba(60,200,130,.3)}
+  .pill.dev{color:#ffcf8a;background:rgba(240,170,70,.13);border:1px solid rgba(240,170,70,.3)}
+  .pill.priv{color:#c7b6ff;background:rgba(139,123,255,.15);border:1px solid rgba(139,123,255,.32)}
+
+  /* 数据条 */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .stats div{background:var(--bg2);padding:26px;text-align:center}
+  .stats b{display:block;font-size:26px;font-weight:800;color:#a8d4ff;letter-spacing:-.5px}
+  .stats span{font-size:12.5px;color:var(--sub)}
+
+  /* 时间线 */
+  .tl{display:flex;gap:20px;padding:18px 0;border-bottom:1px dashed var(--line)}
+  .tl:last-child{border-bottom:0}
+  .tl .when{flex:0 0 96px;color:#6d7a8c;font-size:12.5px;padding-top:3px}
+  .tl .what b{font-size:15px;display:block;margin-bottom:4px}
+  .tl .what span{color:var(--sub);font-size:13.5px}
+
+  /* 社交 */
+  .social{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  .social a{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;
+    background:var(--panel);border:1px solid var(--line);transition:.18s}
+  .social a:hover{transform:translateY(-3px);border-color:rgba(59,158,255,.4)}
+  .social i{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:17px;font-style:normal;font-weight:800;flex:0 0 44px;color:#fff}
+  .social .b{display:block;font-size:14.5px;font-weight:700}
+  .social .s{display:block;color:var(--sub);font-size:12.5px;word-break:break-all}
+
+  /* 关于 */
+  .kv{width:100%;border-collapse:collapse;font-size:14px}
+  .kv td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  .kv td:first-child{width:170px;color:#cfd9e6;font-weight:600;white-space:nowrap}
+  .kv td:last-child{color:var(--sub)}
+
+  /* 页脚 */
+  footer{border-top:1px solid var(--line);padding:40px 0 34px;color:#6d7a8c;font-size:13px;background:#080a0e}
+  footer .frow{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+  footer .flinks{display:flex;gap:20px;flex-wrap:wrap}
+
+  @media (max-width:820px){
+    .menu{gap:18px;overflow-x:auto}
+    .menu a{font-size:13.5px}
+    .hero{padding:70px 0 60px}
+    .tl .when{flex-basis:76px}
+  }
 </style>
 </head>
 <body>
 
-<div class="topbar">
+<div class="nav">
   <div class="wrap row">
-    <a class="brand" href="/"><i>N</i>Natity<span class="official">官方</span></a>
-    <span class="chip">独立软件公司</span>
-    <div class="search">
-      <input placeholder="搜索产品、动态、联系方式" onkeydown="if(event.key==='Enter')location='/contact'">
-    </div>
-    <div class="acts">
-      <a class="btn line" href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn primary" href="/products">查看产品</a>
-    </div>
-  </div>
-</div>
-
-<div class="channel">
-  <div class="wrap row">
+    <a class="brand" href="/"><i>N</i>Natity</a>
+    <span class="badge">官方</span>
+    <nav class="menu">
       <a href="/">首页</a>
       <a href="/products">产品</a>
       <a href="/news">动态</a>
       <a href="/about" class="on">关于</a>
       <a href="/contact">联系</a>
+    </nav>
   </div>
 </div>
 
-<main class="wrap">
 
-    <div class="grid">
-      <div>
-        <section class="panel">
-          <h2><em></em>关于 Natity</h2>
-          <p class="lead">
-            Natity 是一家独立软件公司，由 Mialow 创办。产品线比较宽：有对外发布的即时通讯，
-            也有内部在用的工具。不论大小，判断标准都一样：安装包多大、要什么权限、数据存在哪、出了问题谁负责。
-          </p>
-          <p class="lead">
-            目前唯一公开的产品是 TiuTiu 即时通讯。它跑在我们自己的服务器上，源码在 GitHub，
-            每个版本都提供 SHA-256 校验值；还没做好的功能（比如端到端加密）会明说没做。
-          </p>
-        </section>
+<section class="hero" style="padding:80px 0 60px">
+  <div class="wrap">
+    <span class="kicker">ABOUT</span>
+    <h1>关于 <span class="accent">Natity</span></h1>
+    <p class="lead">
+      Natity 是一家独立软件公司，由 Mialow 创办，位于河南。产品线比较宽：有对外发布的即时通讯，
+      也有内部在用的工具。不论大小，判断标准都一样：安装包多大、要什么权限、数据存在哪、出了问题谁负责。
+    </p>
+  </div>
+</section>
 
-        <section class="panel">
-          <h2><em></em>三条原则</h2>
-          <div class="prod">
-            <div class="ico">1</div>
-            <div class="body"><b>做完再说</b>
-              <p>没实现的功能不进宣传页；已知问题写在下载站的说明里，不藏着。</p></div>
-          </div>
-          <div class="prod">
-            <div class="ico">2</div>
-            <div class="body"><b>能公开就公开</b>
-              <p>源码、校验值、发布记录、服务状态，能放出来的都放在外面。</p></div>
-          </div>
-          <div class="prod">
-            <div class="ico">3</div>
-            <div class="body"><b>不碰无关数据</b>
-              <p>不接广告与统计 SDK；权限只留必须用的，能不用就不用。</p></div>
-          </div>
-        </section>
-      </div>
-      <aside>
-        <section class="panel">
-          <h2><em></em>创始人</h2>
-          <div class="meta-list">
-            <div><span>创始人</span><b>Mialow</b></div>
-            <div><span>GitHub</span><b><a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">Natity</a></b></div>
-            <div><span>Gitee</span><b><a href="https://gitee.com/Mialow" target="_blank" rel="noopener">Mialow</a></b></div>
-          </div>
-        </section>
-        <section class="panel">
-          <h2><em></em>基本信息</h2>
-          <div class="meta-list">
-            <div><span>公开产品</span><b>1 款</b></div>
-            <div><span>源码许可</span><b>MIT</b></div>
-            <div><span>服务器</span><b>自建</b></div>
-            <div><span>所在地</span><b>河南</b></div>
-            <div><span>广告 SDK</span><b>0 个</b></div>
-          </div>
-        </section>
-        <section class="panel">
-          <h2><em></em>站点</h2>
-          <div class="meta-list">
-            <div><span>门户</span><b>natity.org</b></div>
-            <div><span>下载站</span><b>tt.natity.org</b></div>
-          </div>
-        </section>
-      </aside>
+<section class="tight">
+  <div class="wrap">
+    <table class="kv">
+      <tr><td>公司</td><td>Natity</td></tr>
+      <tr><td>创始人</td><td>Mialow</td></tr>
+      <tr><td>所在地</td><td>河南</td></tr>
+      <tr><td>公开产品</td><td>TiuTiu 即时通讯（安卓 / Windows）</td></tr>
+      <tr><td>源码许可</td><td>MIT</td></tr>
+      <tr><td>服务器</td><td>自建</td></tr>
+      <tr><td>广告与统计 SDK</td><td>0 个</td></tr>
+      <tr><td>联系方式</td><td><a href="mailto:3944192464@qq.com">3944192464@qq.com</a></td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><span class="tag">PRINCIPLES</span><h2>三条原则</h2></div>
+    <div class="cards">
+      <div class="card"><div class="ic">1</div><h3>做完再说</h3>
+        <p>没实现的功能不进宣传页；已知问题写在下载站的说明里，不藏着。</p></div>
+      <div class="card"><div class="ic">2</div><h3>能公开就公开</h3>
+        <p>源码、校验值、发布记录、服务状态，能放出来的都放在外面。</p></div>
+      <div class="card"><div class="ic">3</div><h3>不碰无关数据</h3>
+        <p>不接广告与统计 SDK；权限只留必须用的，能不用就不用。</p></div>
     </div>
+  </div>
+</section>
 
-</main>
 
 <footer>
   <div class="wrap frow">
     <span>© 2026 Natity · 河南 · 3944192464@qq.com</span>
-    <span>
-      <a href="/products">产品</a> ·
-      <a href="https://tt.natity.org/" target="_blank" rel="noopener">TiuTiu</a> ·
-      <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a> ·
+    <span class="flinks">
+      <a href="/products">产品</a>
+      <a href="https://tt.natity.org/" target="_blank" rel="noopener">下载站</a>
+      <a href="https://github.com/Natity/TiuTiu" target="_blank" rel="noopener">GitHub</a>
       <a href="/contact">联系</a>
     </span>
   </div>
