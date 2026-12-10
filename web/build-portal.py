@@ -150,11 +150,11 @@ def page(slug, title, desc, active, body_html, extra_head=""):
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "Natity",
-  "alternateName": "Mialow 的项目主页",
+  "alternateName": "Natity 官方网站",
   "url": "{site}",
   "founder": {{ "@type": "Person", "name": "Mialow", "url": "https://github.com/Natity" }},
   "logo": "https://tt.natity.org/assets/icon-512.png",
-  "description": "Mialow 的项目主页，公开产品为 TiuTiu 即时通讯。",
+  "description": "Natity 是一家独立软件公司，对外发布的产品为 TiuTiu 即时通讯。",
   "sameAs": [
     "{kuaishou}",
     "{bili}",
@@ -173,7 +173,7 @@ def page(slug, title, desc, active, body_html, extra_head=""):
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "Natity",
-  "alternateName": ["Natity 官网", "Mialow 的项目主页"],
+  "alternateName": ["Natity 官网", "Natity 官方网站"],
   "url": "{site}",
   "inLanguage": "zh-CN",
   "publisher": {{ "@type": "Person", "name": "Mialow" }}
@@ -187,7 +187,7 @@ def page(slug, title, desc, active, body_html, extra_head=""):
 <div class="topbar">
   <div class="wrap row">
     <a class="brand" href="/"><i>N</i>Natity<span class="official">官方</span></a>
-    <span class="chip">Mialow 的作品</span>
+    <span class="chip">独立软件公司</span>
     <div class="search">
       <input placeholder="搜索产品、动态、联系方式" onkeydown="if(event.key==='Enter')location='/contact'">
     </div>
@@ -210,7 +210,7 @@ def page(slug, title, desc, active, body_html, extra_head=""):
 
 <footer>
   <div class="wrap frow">
-    <span>© 2026 Mialow · Natity</span>
+    <span>© 2026 Natity. All Rights Reserved.</span>
     <span>
       <a href="/products">产品</a> ·
       <a href="https://tt.natity.org/" target="_blank" rel="noopener">TiuTiu</a> ·
@@ -259,12 +259,12 @@ home_body = """
     <div class="grid">
       <div>
         <section class="panel">
-          <h1>我们做<span>自己也在用</span>的东西</h1>
+          <h1>我们做<span>真正能用</span>的软件</h1>
           <p class="lead">
-            Natity 是 Mialow 的项目集合，做的东西比较杂：有即时通讯，也有站点工具和内部系统。
-            共同点是都在自己用、都尽量公开源码与校验值，还没做好的部分会直接说明。
+            Natity 是一家独立软件公司，产品线覆盖即时通讯、站点工具与内部系统。
+            我们规模不大，但每款产品都自己长期使用：源码、校验值公开，没做好的地方直接写明。
           </p>
-          <p class="lead">目前公开的产品是 TiuTiu 即时通讯，其余在筹备或仅供内部使用。</p>
+          <p class="lead">目前对外发布的产品是 TiuTiu 即时通讯，其余在筹备或仅供内部使用。</p>
 
           <div class="quick">
             <a href="/products"><i>▦</i><span><b>产品矩阵</b><span>已上线 / 筹备中 / 内部</span></span></a>
@@ -405,8 +405,8 @@ about_body = """
         <section class="panel">
           <h2><em></em>关于 Natity</h2>
           <p class="lead">
-            Natity 是 Mialow 的个人项目集合。做的东西比较杂，有对外发布的，也有只给自己用的。
-            不论大小，判断标准都一样：安装包多大、要什么权限、数据存在哪、出了问题谁负责。
+            Natity 是一家独立软件公司，由 Mialow 创办。产品线比较宽：有对外发布的即时通讯，
+            也有内部在用的工具。不论大小，判断标准都一样：安装包多大、要什么权限、数据存在哪、出了问题谁负责。
           </p>
           <p class="lead">
             目前唯一公开的产品是 TiuTiu 即时通讯。它跑在我们自己的服务器上，源码在 GitHub，
@@ -435,9 +435,9 @@ about_body = """
       </div>
       <aside>
         <section class="panel">
-          <h2><em></em>作者</h2>
+          <h2><em></em>创始人</h2>
           <div class="meta-list">
-            <div><span>作者</span><b>Mialow</b></div>
+            <div><span>创始人</span><b>Mialow</b></div>
             <div><span>GitHub</span><b><a href="{gh}" target="_blank" rel="noopener">Natity</a></b></div>
             <div><span>Gitee</span><b><a href="{gitee}" target="_blank" rel="noopener">Mialow</a></b></div>
           </div>
@@ -508,8 +508,8 @@ contact_body = """
    .replace("{gh}", GH).replace("{gitee}", GITEE).replace("{mail}", MAIL)
 
 PAGES = {
-    "": ("Natity 官方网站 · Mialow 的项目主页",
-         "Mialow 的项目主页。目前公开 TiuTiu 即时通讯，安卓与 Windows 双端，820 KB / 68 KB，源码 MIT 公开。",
+    "": ("Natity 官方网站 · 独立软件公司",
+         "Natity 是一家独立软件公司，对外发布 TiuTiu 即时通讯，安卓与 Windows 双端，820 KB / 68 KB，源码 MIT 公开。",
          "home", home_body),
     "products": ("产品矩阵 · Natity",
          "Natity 的产品：TiuTiu 即时通讯（已上线，820 KB / 68 KB）、TiuTiu 服务端（开源）、站点工具（筹备中）、管理端（内部使用）。",
@@ -517,8 +517,8 @@ PAGES = {
     "news": ("更新动态 · Natity",
          "Natity 与 TiuTiu 的版本更新记录：5.9.2 图片改 WebP 体积降到 820 KB、Windows 2.8.0 修复 TLS、5.8.0 账号体系调整。",
          "news", news_body),
-    "about": ("关于 Natity · 作者 Mialow",
-         "Natity 是 Mialow 的项目集合，做的东西比较杂：即时通讯、站点工具、内部系统。三条原则：做完再说、能公开就公开、不碰无关数据。",
+    "about": ("关于 Natity · 公司与团队",
+         "Natity 是一家独立软件公司，由 Mialow 创办，产品覆盖即时通讯、站点工具与内部系统。三条原则：做完再说、能公开就公开、不碰无关数据。",
          "about", about_body),
     "contact": ("联系与关注 · Natity",
          "Natity 官方渠道：QQ 群 1101964816、哔哩哔哩、快手、GitHub、Gitee、邮箱。",
