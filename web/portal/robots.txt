@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /download/TiuTiuAdmin.apk
+
+Sitemap: https://natity.org/sitemap.xml
