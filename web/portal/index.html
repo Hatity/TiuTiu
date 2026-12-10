@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Natity 官方网站 · 做小而克制的软件</title>
-<meta name="description" content="Natity 是独立开发团队，做小而克制的软件。公开产品 TiuTiu 即时通讯：安卓 820 KB，Windows 68 KB，源码 MIT 公开。">
+<title>Natity 官方网站 · Mialow 的项目主页</title>
+<meta name="description" content="Mialow 的项目主页。目前公开 TiuTiu 即时通讯，安卓与 Windows 双端，820 KB / 68 KB，源码 MIT 公开。">
 <meta name="keywords" content="Natity,TiuTiu,即时通讯,自建聊天,开源聊天软件,Mialow">
 <link rel="canonical" href="https://natity.org/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Natity">
-<meta property="og:title" content="Natity 官方网站 · 做小而克制的软件">
-<meta property="og:description" content="Natity 是独立开发团队，做小而克制的软件。公开产品 TiuTiu 即时通讯：安卓 820 KB，Windows 68 KB，源码 MIT 公开。">
+<meta property="og:title" content="Natity 官方网站 · Mialow 的项目主页">
+<meta property="og:description" content="Mialow 的项目主页。目前公开 TiuTiu 即时通讯，安卓与 Windows 双端，820 KB / 68 KB，源码 MIT 公开。">
 <meta property="og:url" content="https://natity.org/">
 <meta property="og:image" content="https://tt.natity.org/assets/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,9 +22,11 @@
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "Natity",
+  "alternateName": "Mialow 的项目主页",
   "url": "https://natity.org",
+  "founder": { "@type": "Person", "name": "Mialow", "url": "https://github.com/Natity" },
   "logo": "https://tt.natity.org/assets/icon-512.png",
-  "description": "Natity 是独立开发团队，做小而克制的软件。公开产品为 TiuTiu 即时通讯。",
+  "description": "Mialow 的项目主页，公开产品为 TiuTiu 即时通讯。",
   "sameAs": [
     "https://www.kuaishou.com/profile/3xpbfehc3ntttbi",
     "https://space.bilibili.com/3546746093308493",
@@ -36,6 +38,17 @@
     "contactType": "customer support",
     "email": "3944192464@qq.com"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Natity",
+  "alternateName": ["Natity 官网", "Mialow 的项目主页"],
+  "url": "https://natity.org",
+  "inLanguage": "zh-CN",
+  "publisher": { "@type": "Person", "name": "Mialow" }
 }
 </script>
 
@@ -117,6 +130,13 @@
   .meta-list{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--gray)}
   .meta-list div{display:flex;justify-content:space-between;gap:10px}
   .meta-list b{color:var(--ink2);font-weight:600}
+  .official{
+    display:inline-flex;align-items:center;gap:4px;vertical-align:middle;
+    font-size:11px;font-weight:700;color:#1a7cf5;background:#eaf3ff;
+    border:1px solid #cfe2ff;border-radius:999px;padding:1px 8px;margin-left:8px;
+  }
+  .official::before{content:"✓";font-size:10px}
+  .brand .official{margin-left:6px;font-size:10.5px;padding:1px 7px}
   footer{background:#fff;border-top:1px solid var(--line);padding:26px 0;color:var(--gray);font-size:13px}
   footer .frow{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
   @media (max-width:980px){.grid{grid-template-columns:1fr}.panel h1{font-size:23px}.search{display:none}}
@@ -126,8 +146,8 @@
 
 <div class="topbar">
   <div class="wrap row">
-    <a class="brand" href="/"><i>N</i>Natity</a>
-    <span class="chip">小而克制的软件</span>
+    <a class="brand" href="/"><i>N</i>Natity<span class="official">官方</span></a>
+    <span class="chip">Mialow 的作品</span>
     <div class="search">
       <input placeholder="搜索产品、动态、联系方式" onkeydown="if(event.key==='Enter')location='/contact'">
     </div>
@@ -153,10 +173,10 @@
     <div class="grid">
       <div>
         <section class="panel">
-          <h1>我们做<span>小而克制</span>的软件</h1>
+          <h1>我们做<span>自己也在用</span>的东西</h1>
           <p class="lead">
-            Natity 是一个独立开发团队。我们相信工具应该安静：功能少但做完整，包体小但不缺东西，
-            能公开的尽量公开——源码、校验值、以及还没做好的部分。
+            Natity 是 Mialow 的项目集合，做的东西比较杂：有即时通讯，也有站点工具和内部系统。
+            共同点是都在自己用、都尽量公开源码与校验值，还没做好的部分会直接说明。
           </p>
           <p class="lead">目前公开的产品是 TiuTiu 即时通讯，其余在筹备或仅供内部使用。</p>
 
@@ -216,7 +236,7 @@
 
 <footer>
   <div class="wrap frow">
-    <span>© 2026 Natity. All Rights Reserved.</span>
+    <span>© 2026 Mialow · Natity</span>
     <span>
       <a href="/products">产品</a> ·
       <a href="https://tt.natity.org/" target="_blank" rel="noopener">TiuTiu</a> ·
