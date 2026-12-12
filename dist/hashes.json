@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-12T23:11:54",
+  "generated": "2026-12-12T23:21:04",
   "apk": {
     "name": "TiuTiu.apk",
-    "version": "5.9.6",
+    "version": "5.9.7",
     "size": 915865,
     "size_h": "894 KB",
-    "sha256": "8234bd839ecc7ff160a7b4ddbd35ac59d0683f685e806f871d20db0bed30cbe0"
+    "sha256": "d9b20ae911c15b089e8a6eeebef8cfc1f87eef08a22d987e990047d5eff3ab24"
   },
   "exe": {
     "name": "TiuTiu.exe",
